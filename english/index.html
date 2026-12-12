@@ -481,6 +481,8 @@ const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia 
 const hasVoice = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 
 let view = 'home', tab = 'road';
+let busyAt = 0;
+setInterval(() => { if (busy && view === 'chat') { if (!busyAt) busyAt = Date.now(); renderStatus(); } else busyAt = 0; }, 1000);
 let chat = null, seq = 0, busy = false, speakingId = null, toastT, wake = null, unlocked = false;
 let sing = null;                 // {song, lyrics, result, prevMonsters}
 try { chat = JSON.parse(localStorage.getItem('eng-chat') || 'null'); } catch (e) {}
@@ -688,7 +690,7 @@ function renderStatus() {
   mic.querySelector('use').setAttribute('href', recOn ? '#i-pause' : '#i-mic');
   let s;
   if (speakingId) s = '🔊 對方說話中…說完就輪到你';
-  else if (busy) s = '對方正在想…';
+  else if (busy) s = '對方正在想…' + (busyAt && Date.now() - busyAt > 3000 ? ' ' + Math.round((Date.now() - busyAt) / 1000) + ' 秒' : '');
   else if (recOn && vad && vad.speaking) s = '🎙️ 聽你說…說完停一下';
   else if (recOn) s = '輪到你了，直接用英文說';
   else s = canRec ? '按麥克風開始（按一次就好，之後會一直聽）' : '這個瀏覽器不能錄音，請用打字';
@@ -904,26 +906,38 @@ function wav16(frames, rate) {
 }
 
 // ---------- Gemini ----------
+// Thinking is kept to a minimum so a turn comes back in a few seconds; if a model refuses that setting, ask again without it.
+let noThink = {};
 async function gemini(parts, temp, wait) {
-  const body = JSON.stringify({contents: [{role: 'user', parts}], generationConfig: {responseMimeType: 'application/json', temperature: temp == null ? 0.7 : temp}});
+  const cfg = {responseMimeType: 'application/json', temperature: temp == null ? 0.7 : temp};
   let last = null;
   for (const model of MODELS) {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), wait || 20000);
-    try {
-      const r = await fetch(GEM + model + ':generateContent', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': GKEY}, body, signal: ctl.signal});
-      const j = await r.json().catch(() => ({}));
-      if (r.ok) {
-        const ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-        const o = parseJ(ps.map(p => p.text || '').join(''));
-        if (o) return o;
-        last = new Error('bad output');
-      } else {
-        last = new Error(r.status + ' ' + ((j.error && j.error.status) || ''));
-        if (r.status !== 429 && r.status < 500) break;
-      }
-    } catch (e) {
-      last = new Error(e && e.name === 'AbortError' ? 'timeout' : String((e && e.message) || e));
-    } finally { clearTimeout(tm); }
+    for (let pass = 0; pass < 2; pass++) {
+      const think = !noThink[model];
+      const body = JSON.stringify({contents: [{role: 'user', parts}], generationConfig: think ? Object.assign({thinkingConfig: {thinkingLevel: 'minimal'}}, cfg) : cfg});
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), wait || 25000);
+      try {
+        const r = await fetch(GEM + model + ':generateContent', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': GKEY}, body, signal: ctl.signal});
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) {
+          const ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+          const o = parseJ(ps.filter(p => !p.thought).map(p => p.text || '').join(''));
+          if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+          if (Array.isArray(o) && o[0] && typeof o[0] === 'object') return o[0];
+          last = new Error('bad output');
+          break;
+        }
+        const msg = (j.error && (j.error.message || j.error.status)) || '';
+        last = new Error(r.status + ' ' + msg.slice(0, 80));
+        if (r.status === 400 && think && /think/i.test(msg)) { noThink[model] = true; continue; }   // this model doesn't take the setting
+        if (r.status !== 429 && r.status < 500) throw last;           // a key or request problem: another model won't help
+        break;
+      } catch (e) {
+        if (e === last) throw e;
+        last = new Error(e && e.name === 'AbortError' ? 'timeout' : String((e && e.message) || e));
+        break;
+      } finally { clearTimeout(tm); }
+    }
   }
   throw last || new Error('fail');
 }
@@ -936,8 +950,9 @@ function parseJ(s) {
 function gemErr(e) {
   const m = String((e && e.message) || e);
   return /^429|RESOURCE|quota/i.test(m) ? 'AI 使用量暫時到上限，等一兩分鐘再試'
-    : /^(400|401|403)/.test(m) ? 'AI 金鑰有問題：請在「⋯」設定裡重新貼上金鑰'
-    : '網路或 AI 沒有回應，請再試一次';
+    : /^(401|403)|API key/i.test(m) ? 'AI 金鑰有問題：請在「⋯」設定裡重新貼上金鑰'
+    : m === 'timeout' ? 'AI 太久沒回應，請再說一次'
+    : 'AI 沒有回應，請再試一次（' + m.slice(0, 60) + '）';
 }
 function transcript(n) {
   return chat.msgs.filter(x => !x.wait && x.text).slice(-(n || 16))
