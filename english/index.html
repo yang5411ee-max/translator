@@ -167,7 +167,65 @@ textarea.inp{min-height:80px;resize:vertical}
 @keyframes fl{0%,100%{opacity:1}50%{opacity:.6}}
 .scene .bulb:nth-child(odd){animation:fl 1.8s infinite}
 .scene .spk{animation:fl .9s infinite}
-.scene .pt{transform-box:fill-box}
+.scene g{transform-box:fill-box}
+.scene .pfb{transform-origin:50% 100%;animation:sway 3.2s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
+.scene.me .pfb{animation-duration:1.1s}
+.scene .hd{transform-origin:50% 90%;animation:nod 4s ease-in-out infinite}
+@keyframes nod{0%,100%{transform:rotate(0)}30%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}}
+.scene .eyes{transform-origin:center;animation:blink 4.6s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.scene .mouth{transform-origin:center;transform:scaleY(.35)}
+.scene.me .pf .mouth,.scene.ai .pt .mouth{animation:talk .2s infinite alternate}
+@keyframes talk{from{transform:scaleY(.3)}to{transform:scaleY(1.4)}}
+.scene .strum{transform-origin:15% 5%;animation:strum .9s ease-in-out infinite alternate}
+.scene.me .strum{animation-duration:.28s}
+@keyframes strum{to{transform:rotate(-16deg)}}
+.scene .wave{transform-origin:10% 5%}
+.scene.me .wave{animation:wv .7s ease-in-out infinite alternate}
+@keyframes wv{to{transform:rotate(-35deg)}}
+.scene .ppl{transform-origin:50% 100%;animation:breathe 3.8s ease-in-out infinite}
+@keyframes breathe{50%{transform:rotate(1deg) scaleY(1.012)}}
+.scene.ai .pt .hd{animation:nod .7s ease-in-out infinite}
+.scene .gest{transform-origin:10% 5%}
+.scene.ai .gest{animation:gs 1s ease-in-out infinite alternate}
+@keyframes gs{to{transform:rotate(-40deg)}}
+.scene .fan{transform-origin:50% 100%;animation:jump 1.4s ease-in-out infinite}
+.scene.me .fan,.scene.ai .fan{animation-duration:.55s}
+@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.scene .lite{animation:fl .8s infinite}
+.scene .spot{transform-origin:50% 0;animation:sweep 7s ease-in-out infinite}
+@keyframes sweep{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.scene .notes{opacity:0;transition:opacity .4s}
+.scene.me .notes,.hero .scene .notes{opacity:1}
+.scene .nt{animation:note 2s ease-out infinite}.scene .n2{animation-delay:.7s}.scene .n3{animation-delay:1.3s}
+@keyframes note{0%{transform:translate(0,8px);opacity:0}20%{opacity:1}100%{transform:translate(14px,-22px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
+.stagebox{position:relative;overflow:hidden}
+.fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.fx-layer.full{position:fixed;z-index:12}
+.cf{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(260px) rotate(540deg);opacity:.2}}
+.fx-layer.full .cf{animation-name:fallf;animation-duration:2.4s}
+@keyframes fallf{to{transform:translateY(100vh) rotate(720deg);opacity:.3}}
+.hrt{position:absolute;font-size:22px;animation:rise 1.6s ease-out forwards}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1;transform:translateY(-10px) scale(1.1)}100%{transform:translateY(-90px) scale(1);opacity:0}}
+.stats{grid-template-columns:repeat(4,1fr)!important}
+.stats b{font-size:19px!important}.stats b small{font-size:12px;color:var(--mute);font-weight:400}.stats div{font-size:12px!important;padding:8px 2px!important}
+.twist{background:#3b2a12;color:#ffd99a;border-radius:12px;padding:8px 12px;font-size:15px;margin:-6px 0 14px}
+.core h3{font-size:15px;margin:14px 0 6px;display:flex;justify-content:space-between}
+.core h3 small{color:var(--mute);font-weight:400}
+.ck{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
+.ck .m{width:22px;flex:none;text-align:center}
+.ck div{flex:1}.ck small{display:block;color:var(--mute);font-size:13px}
+.ck.got b{color:var(--mint)}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.wd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 10px;font-size:14px}
+.wd.got{border-color:var(--mint);color:var(--mint)}
+.wd small{color:var(--mute);margin-left:4px}
+details.mc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px}
+details.mc summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+details.mc summary small{color:var(--amber);font-weight:600;white-space:nowrap}
 .tag{display:inline-block;font-size:11px;background:var(--blue);color:#0d0f2b;border-radius:6px;padding:0 5px;margin-left:4px;font-weight:700;vertical-align:2px}
 .prompter{background:#0b0a12;border:2px solid var(--line);border-radius:18px;padding:18px 16px;text-align:center;margin:4px 0 8px}
 .prompter .k{font-size:13px;color:var(--mute);margin-bottom:6px}
@@ -212,6 +270,7 @@ textarea.inp{min-height:80px;resize:vertical}
     </div>
     <button class="mic" id="mic" aria-label="開始說話"><svg class="ic"><use href="#i-mic"/></svg></button>
     <div class="side r">
+      <button class="sb" id="coreBtn"><span style="font-size:21px;line-height:24px">📘</span>必學</button>
       <button class="sb" id="endBtn"><svg class="ic"><use href="#i-flag"/></svg>結算</button>
     </div>
     <form class="type" id="typeRow" hidden>
@@ -321,7 +380,9 @@ const TITLES = [
   [2000, '🎙️', '雙語主持新秀',       '接主持案、用英文念開場稿'],
   [3000, '🥂', '五星飯店駐唱主持',   '應付飯店經理、VIP 和婚禮主持'],
   [4300, '🌏', '國際舞台新星',       '到國外表演、主持、交朋友'],
-  [6000, '⭐', '世界巡演歌手兼主持人', '用英文接受訪問、巡迴演出和主持']
+  [6000, '⭐', '世界巡演歌手兼主持人', '用英文接受訪問、巡迴演出和主持'],
+  [8500, '🏆', '傳奇巨星', '用英文跟世界各地的觀眾互動'],
+  [12000, '👑', '天王級歌手兼金牌主持', '英文舞台、訪問、主持全都難不倒']
 ];
 const SONG_TIERS = [
   {name:'暖身：慢歌、字少', min:0, songs:['Let It Be','Yesterday','Count On Me','Perfect','Can\'t Help Falling in Love']},
@@ -347,40 +408,40 @@ function performer(ti, prop, x) {
   const o = OUTFITS[outfit(ti)], y = 174;
   let p = '';
   if (prop === 'micstand') p = `<line x1="26" y1="-2" x2="26" y2="-92" stroke="#bbb" stroke-width="2.5"/><line x1="14" y1="-2" x2="38" y2="-2" stroke="#bbb" stroke-width="3"/><rect x="19" y="-104" width="7" height="14" rx="3" fill="#333" transform="rotate(-30 22 -97)"/>`;
-  const arms = prop === 'guitar'
-    ? `<path d="M-19 -84 Q-26 -66 -14 -56" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q24 -70 10 -62" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/>`
-    : prop === 'mic'
-    ? `<path d="M-19 -84 Q-26 -64 -22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q30 -92 20 -100" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="19" cy="-101" r="4" fill="${SKIN}"/><rect x="14" y="-116" width="7" height="16" rx="3" fill="#2a2a2a" transform="rotate(-20 17 -108)"/><circle cx="13" cy="-116" r="5" fill="#555"/>`
-    : prop === 'micstand'
-    ? `<path d="M-19 -84 Q-26 -64 -22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q28 -90 22 -96" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/>`
-    : `<path d="M-19 -84 Q-26 -64 -22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q26 -64 22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+  const sl = (d, c) => `<path d="${d}" stroke="${c || o.top}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+  const armL = prop === 'guitar' ? sl('M-19 -84 Q-26 -66 -14 -56') : sl('M-19 -84 Q-26 -64 -22 -46');
+  const armR = prop === 'guitar' ? `<g class="strum">${sl('M19 -84 Q24 -70 10 -62')}</g>`
+    : prop === 'mic' ? `${sl('M19 -84 Q30 -92 20 -100')}<circle cx="19" cy="-101" r="4" fill="${SKIN}"/><rect x="14" y="-116" width="7" height="16" rx="3" fill="#2a2a2a" transform="rotate(-20 17 -108)"/><circle cx="13" cy="-116" r="5" fill="#555"/>`
+    : prop === 'micstand' ? sl('M19 -84 Q28 -90 22 -96')
+    : `<g class="wave">${sl('M19 -84 Q26 -64 22 -46')}</g>`;
   const guitar = prop === 'guitar' ? `<g transform="rotate(-28 0 -58)"><rect x="-4" y="-112" width="7" height="52" rx="2" fill="#5a3a1c"/><ellipse cx="0" cy="-48" rx="17" ry="20" fill="#c9792e"/><ellipse cx="0" cy="-60" rx="12" ry="12" fill="#c9792e"/><circle cx="0" cy="-50" r="5" fill="#3a2410"/></g>` : '';
   const phones = prop === 'headphones' ? `<path d="M-15 -104 Q0 -126 15 -104" stroke="#222" stroke-width="4" fill="none"/><rect x="-18" y="-108" width="6" height="11" rx="3" fill="#222"/><rect x="12" y="-108" width="6" height="11" rx="3" fill="#222"/>` : '';
   const sparkle = outfit(ti) === 5 ? `<g fill="#fff6c8" class="spk"><circle cx="-10" cy="-74" r="1.6"/><circle cx="8" cy="-66" r="1.6"/><circle cx="-4" cy="-52" r="1.4"/><circle cx="12" cy="-82" r="1.3"/></g>` : '';
   const tie = outfit(ti) >= 3 ? `<path d="M0 -86 L-3 -72 L0 -64 L3 -72Z" fill="${outfit(ti) === 4 ? '#7a1f2b' : '#d8a73c'}"/>` : '';
   const hood = outfit(ti) === 0 ? `<path d="M-14 -90 Q0 -80 14 -90" stroke="#4b5563" stroke-width="5" fill="none"/>` : '';
-  return `<g class="pf" transform="translate(${x} ${y})">${p}
+  const notes = `<g class="notes" fill="#ffd37a" font-size="14" font-weight="700"><text class="nt" x="24" y="-120">♪</text><text class="nt n2" x="34" y="-108">♫</text><text class="nt n3" x="16" y="-132">♪</text></g>`;
+  return `<g class="pf" transform="translate(${x} ${y})">${p}<g class="pfb">
     <rect x="-13" y="-42" width="11" height="40" rx="3" fill="${o.pants}"/><rect x="2" y="-42" width="11" height="40" rx="3" fill="${o.pants}"/>
     <rect x="-15" y="-5" width="14" height="6" rx="3" fill="#111"/><rect x="1" y="-5" width="14" height="6" rx="3" fill="#111"/>
     <path d="M-21 -88 Q0 -96 21 -88 L18 -40 L-18 -40Z" fill="${o.top}"/>
     <path d="M-7 -90 L0 -66 L7 -90Z" fill="${o.in}"/>${tie}${hood}${sparkle}
-    ${arms}
+    ${armL}${prop === 'guitar' ? guitar + armR : armR}
     <rect x="-4" y="-98" width="8" height="8" fill="${SKIN}"/>
-    <circle cx="0" cy="-108" r="13" fill="${SKIN}"/>
+    <g class="hd"><circle cx="0" cy="-108" r="13" fill="${SKIN}"/>
     <path d="M-13 -110 Q-12 -126 2 -124 Q15 -123 13 -108 Q8 -116 -2 -114 Q-9 -114 -13 -106Z" fill="${HAIR}"/>
-    <circle cx="-4" cy="-107" r="1.4" fill="#222"/><circle cx="5" cy="-107" r="1.4" fill="#222"/>
-    <path d="M-3 -101 Q1 -98 5 -101" stroke="#8a4b3a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    ${guitar}${phones}</g>`;
+    <g class="eyes"><circle cx="-4" cy="-107" r="1.4" fill="#222"/><circle cx="5" cy="-107" r="1.4" fill="#222"/></g>
+    <ellipse class="mouth" cx="1" cy="-100.5" rx="3.2" ry="2" fill="#8a3b33"/>${phones}</g>
+    </g>${notes}</g>`;
 }
 function person(x, top, hair, skin, s) {
-  return `<g transform="translate(${x} 174) scale(${s || 1})"><rect x="-11" y="-40" width="9" height="38" rx="3" fill="#2a2630"/><rect x="2" y="-40" width="9" height="38" rx="3" fill="#2a2630"/>
-    <path d="M-18 -84 Q0 -92 18 -84 L15 -38 L-15 -38Z" fill="${top}"/><path d="M-17 -82 Q-23 -62 -18 -46" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M17 -82 Q23 -62 18 -46" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <circle cx="0" cy="-102" r="12" fill="${skin}"/><path d="M-12 -104 Q-10 -118 1 -116 Q13 -116 12 -102 Q6 -110 -4 -108 Q-9 -108 -12 -100Z" fill="${hair}"/>
-    <circle cx="-4" cy="-101" r="1.3" fill="#222"/><circle cx="4" cy="-101" r="1.3" fill="#222"/></g>`;
+  return `<g class="pt" transform="translate(${x} 174) scale(${s || 1})"><g class="ppl"><rect x="-11" y="-40" width="9" height="38" rx="3" fill="#2a2630"/><rect x="2" y="-40" width="9" height="38" rx="3" fill="#2a2630"/>
+    <path d="M-18 -84 Q0 -92 18 -84 L15 -38 L-15 -38Z" fill="${top}"/><path d="M-17 -82 Q-23 -62 -18 -46" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/><g class="gest"><path d="M17 -82 Q23 -62 18 -46" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+    <g class="hd"><circle cx="0" cy="-102" r="12" fill="${skin}"/><path d="M-12 -104 Q-10 -118 1 -116 Q13 -116 12 -102 Q6 -110 -4 -108 Q-9 -108 -12 -100Z" fill="${hair}"/>
+    <g class="eyes"><circle cx="-4" cy="-101" r="1.3" fill="#222"/><circle cx="4" cy="-101" r="1.3" fill="#222"/></g><ellipse class="mouth" cx="0" cy="-95" rx="3" ry="1.8" fill="#8a3b33"/></g></g></g>`;
 }
 function crowd(color, n, y0) {
   let s = '';
-  for (let i = 0; i < n; i++) { const x = 6 + i * (400 / n) + (i % 2) * 8, y = y0 + (i % 3) * 5; s += `<circle cx="${x}" cy="${y}" r="11" fill="${color}"/><rect x="${x - 15}" y="${y + 8}" width="30" height="30" rx="12" fill="${color}"/>`; }
+  for (let i = 0; i < n; i++) { const x = 6 + i * (400 / n) + (i % 2) * 8, y = y0 + (i % 3) * 5; s += `<g class="fan" style="animation-delay:-${(i * 0.37) % 1.4}s"><circle cx="${x}" cy="${y}" r="11" fill="${color}"/><rect x="${x - 15}" y="${y + 8}" width="30" height="30" rx="12" fill="${color}"/>${i % 4 === 1 ? `<rect x="${x + 8}" y="${y - 22}" width="6" height="24" rx="3" fill="${color}"/><circle cx="${x + 11}" cy="${y - 25}" r="3" fill="#ffd37a" class="lite"/>` : ''}</g>`; }
   return `<g class="pt">${s}</g>`;
 }
 const SPOT = '<polygon class="spot" points="100,0 140,0 175,180 60,180" fill="url(#sg)"/>';
@@ -459,6 +520,66 @@ function sceneSVG(kind, prop, cls) {
   const px = kind === 'station' ? 290 : kind === 'office' ? 110 : 120;
   return `<svg class="scene ${cls || ''}" viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${DEFS}${BG[k]()}${SPOT.replace('100,0 140,0 175,180 60,180', `${px - 20},0 ${px + 20},0 ${px + 55},180 ${px - 60},180`)}${CROWD.has(k) ? '' : PARTNER[k]()}${performer(titleIdx(G.fans), prop, px)}${CROWD.has(k) ? PARTNER[k]() : ''}</svg>`;
 }
+const TWISTS = [
+  ['對方今天心情不太好，想辦法讓他開心起來', 'The partner is in a bad mood today; the learner has to cheer them up.'],
+  ['突然下起大雨，你們得換個地方繼續', 'It suddenly starts pouring with rain, so you have to move somewhere else while you keep talking.'],
+  ['對方是你的超級粉絲，問題特別多', 'The partner turns out to be a huge fan of the learner and asks lots of excited questions.'],
+  ['對方講很快、口音很重，聽不懂就請他再說一次', 'The partner speaks fast with a strong accent; repeat more slowly and clearly whenever the learner asks.'],
+  ['旁邊有個朋友突然加入對話', 'A friend of the partner joins partway through; play both, and make clear who is talking by using names.'],
+  ['對方時間很趕，你要講重點', 'The partner is in a hurry and only has a couple of minutes.'],
+  ['對方想跟你拍一段短影音放上社群', 'The partner wants to film a short video with the learner for social media.'],
+  ['對方其實是餐廳老闆，表現好可能會邀你去表演', 'The partner secretly owns a restaurant and may offer the learner a gig if impressed (reveal it later).'],
+  ['設備出狀況（麥克風、音響或燈光），你要即興應變', 'Some equipment fails (the mic, the speakers or the lights) and the learner has to improvise.']
+];
+// ---------- the fixed core: key phrases and words for each talk mission (script missions use their lines) ----------
+const CORE = {
+  busk: {p:[["Thanks for listening!","謝謝你聽我唱！"],["I play here every weekend.","我每個週末都在這裡表演。"],["You can follow me on Instagram.","你可以在 IG 追蹤我。"],["Where are you from?","你從哪裡來？"],["Is this your first time in Taiwan?","這是你第一次來台灣嗎？"],["You should definitely try the night market.","你一定要去逛夜市。"],["It's just around the corner.","就在轉角而已。"],["Enjoy your trip!","祝你旅途愉快！"]],
+         w:[["busk","街頭表演"],["original song","原創歌曲"],["cover","翻唱"],["follow","追蹤"],["recommend","推薦"],["nearby","附近"],["night market","夜市"],["tip","小費"]]},
+  cafe: {p:[["Do you play any instruments?","你會彈什麼樂器嗎？"],["I'm really into acoustic music.","我很喜歡不插電的音樂。"],["What kind of music do you like?","你喜歡什麼樣的音樂？"],["How long have you been in Taipei?","你來台北多久了？"],["That sounds fun!","聽起來很好玩！"],["Me too!","我也是！"],["Would you like to come to my show?","你想來看我的表演嗎？"],["Let's keep in touch.","我們保持聯絡。"]],
+         w:[["instrument","樂器"],["genre","曲風"],["band","樂團"],["lyrics","歌詞"],["hang out","出去玩"],["gig","演出"],["favorite","最喜歡的"],["invite","邀請"]]},
+  tour: {p:[["Welcome to Sanxia Old Street!","歡迎來到三峽老街！"],["This street is over a hundred years old.","這條街已經超過一百年了。"],["Let me show you around.","我帶你們到處看看。"],["This temple is famous for its wood carvings.","這座廟以木雕聞名。"],["You have to try this!","你們一定要吃吃看這個！"],["It's a local specialty.","這是在地特產。"],["Watch your step.","小心腳步。"],["Feel free to take photos.","可以隨意拍照。"]],
+         w:[["temple","廟"],["carving","雕刻"],["history","歷史"],["traditional","傳統的"],["specialty","特產"],["brick","磚"],["built","建造"],["souvenir","紀念品"]]},
+  help: {p:[["Do you need any help?","需要幫忙嗎？"],["Where are you trying to go?","你要去哪裡？"],["Take the blue line toward Dingpu.","搭藍線往頂埔方向。"],["Get off at Ximen Station.","在西門站下車。"],["It takes about five minutes.","大約五分鐘。"],["You can top up your EasyCard at any station.","任何一站都可以幫悠遊卡加值。"],["I'd recommend the beef noodles there.","我推薦那裡的牛肉麵。"],["You can't miss it.","你一定會看到的。"]],
+         w:[["MRT","捷運"],["transfer","轉乘"],["exit","出口"],["top up","加值"],["station","車站"],["direction","方向"],["platform","月台"],["landmark","地標"]]},
+  guest:{p:[["Thank you so much, I'm glad you enjoyed it.","非常謝謝，很高興你喜歡。"],["I've been singing for about five years.","我唱了大約五年。"],["That's one of my favorite songs too.","那也是我最喜歡的歌之一。"],["Do you have any requests?","你有想點的歌嗎？"],["I'll sing it in my next set.","我下一段會唱。"],["Sorry, I don't know that one, but how about this?","抱歉，那首我不會，那這首怎麼樣？"],["Are you here on vacation?","你是來度假的嗎？"],["Enjoy the rest of your evening!","祝你今晚愉快！"]],
+         w:[["set","一段演出"],["request","點歌"],["compliment","稱讚"],["perform","表演"],["audience","觀眾"],["encore","安可"],["playlist","歌單"],["regular","常客"]]},
+  stage:{p:[["How's everybody doing tonight?","大家今晚好嗎？"],["Thank you for coming out tonight.","謝謝大家今晚來。"],["This next song means a lot to me.","下一首歌對我意義很大。"],["I wrote this song when I was in college.","這首歌是我大學時寫的。"],["Sing along if you know it!","會唱的一起唱！"],["Give it up for my band!","給我的樂團一點掌聲！"],["Let me hear you!","讓我聽到你們的聲音！"],["We'll be back after a short break.","我們休息一下馬上回來。"]],
+         w:[["crowd","觀眾、人群"],["sing along","跟著唱"],["dedicate","獻給"],["break","中場休息"],["applause","掌聲"],["story","故事"],["melody","旋律"],["chorus","副歌"]]},
+  mcgig:{p:[["Thanks for reaching out.","謝謝你聯絡我。"],["I have experience hosting in both English and Chinese.","我有中英文主持的經驗。"],["Could you walk me through the rundown?","可以跟我說一下流程嗎？"],["How many guests are you expecting?","預計有多少賓客？"],["What's the dress code?","服裝要求是什麼？"],["Is there a rehearsal?","會有彩排嗎？"],["My rate for a three-hour event is negotiable.","三小時活動的費用可以談。"],["I'll send you my proposal by email.","我會用 email 寄企劃給你。"]],
+         w:[["bilingual","雙語的"],["rundown","活動流程"],["rehearsal","彩排"],["rate","費用、價碼"],["budget","預算"],["lucky draw","抽獎"],["award","獎項"],["schedule","時間表"]]},
+  audition:{p:[["Thank you for having me.","謝謝您邀請我。"],["I've been performing at restaurants for three years.","我在餐廳表演三年了。"],["My style is mostly acoustic pop and jazz.","我的風格主要是不插電流行和爵士。"],["I can adjust the song list to the atmosphere.","我可以依氣氛調整歌單。"],["I'm available on weekday evenings.","我平日晚上都可以。"],["What's the budget for this position?","這個職位的預算是多少？"],["I'd love to do a short audition.","我很樂意試唱一小段。"],["I look forward to hearing from you.","期待您的回覆。"]],
+         w:[["repertoire","拿手曲目"],["acoustic","不插電的"],["atmosphere","氣氛"],["available","有空的"],["position","職位"],["audition","試唱"],["background music","背景音樂"],["contract","合約"]]},
+  vip:  {p:[["Congratulations on your anniversary!","恭喜你們結婚紀念日！"],["It's an honor to sing for you tonight.","今晚能為您唱歌是我的榮幸。"],["I'm afraid I don't know that song well.","恐怕那首歌我不太熟。"],["May I suggest something similar?","我可以推薦一首類似的嗎？"],["This song is about lifelong love.","這首歌是關於一輩子的愛。"],["I hope this makes your night special.","希望這讓您的夜晚更特別。"],["Is there anything else I can do for you?","還有什麼我能為您做的嗎？"],["Have a wonderful evening.","祝您有個美好的夜晚。"]],
+         w:[["anniversary","紀念日"],["honor","榮幸"],["suggest","建議"],["alternative","替代的選擇"],["romantic","浪漫的"],["celebrate","慶祝"],["occasion","場合"],["dedicate","獻給"]]},
+  wedplan:{p:[["Congratulations to you both!","恭喜你們兩位！"],["How did you two meet?","你們兩個怎麼認識的？"],["What kind of atmosphere would you like?","你們想要什麼樣的氣氛？"],["Could you tell me the order of events?","可以告訴我流程順序嗎？"],["How do you pronounce your parents' names?","你父母的名字怎麼念？"],["I'll make sure your family from the UK feels included.","我會讓你英國來的家人也融入。"],["Is there anything you'd like me to avoid?","有什麼希望我避免的嗎？"],["Leave it to me.","交給我吧。"]],
+         w:[["ceremony","典禮"],["reception","喜宴"],["groom","新郎"],["bride","新娘"],["first dance","第一支舞"],["toast","敬酒"],["speech","致詞"],["pronounce","發音"]]},
+  openmic:{p:[["Hi, I'd like to sign up for tonight.","嗨，我想報名今晚的演出。"],["I'm going to play two songs.","我要唱兩首歌。"],["I'm a singer from Taiwan.","我是來自台灣的歌手。"],["It's my first time performing in London.","這是我第一次在倫敦表演。"],["That was a great set!","剛剛那段超棒！"],["How long have you been playing?","你玩音樂多久了？"],["Shall we swap Instagrams?","我們交換 IG 吧？"],["Cheers, mate!","謝啦，朋友！"]],
+         w:[["sign up","報名"],["slot","演出時段"],["line-up","演出名單"],["swap","交換"],["contact","聯絡方式"],["collaborate","合作"],["venue","場地"],["nervous","緊張"]]},
+  interview:{p:[["Thanks for having me on the show.","謝謝邀請我上節目。"],["I started singing when I was in high school.","我高中時開始唱歌。"],["My biggest influence is my dad.","對我影響最大的是我爸爸。"],["Taiwan has a really vibrant indie music scene.","台灣的獨立音樂圈很有活力。"],["Life on tour is exhausting but amazing.","巡演生活很累但很精彩。"],["I'm working on my first album.","我正在做第一張專輯。"],["I'd like to say hi to all my fans in Taiwan.","我想跟台灣的粉絲們打招呼。"],["Thank you for listening!","謝謝收聽！"]],
+         w:[["influence","影響"],["indie","獨立音樂"],["scene","圈子、樂壇"],["album","專輯"],["tour","巡演"],["release","發行"],["fan","粉絲"],["inspiration","靈感"]]}
+};
+function coreOf(m) {
+  if (m.type === 'script') return {p: m.lines.map(l => [l.replace(/\{name\}/g, P.name || 'CD'), '']), w: []};
+  return CORE[m.id] || {p: [], w: []};
+}
+function coreGot(id) { G.core = G.core || {}; return G.core[id] || (G.core[id] = {p: [], w: []}); }
+function coreTotals() {
+  let p = 0, w = 0, gp = 0, gw = 0;
+  MISSIONS.forEach(m => { const c = coreOf(m), g = (G.core || {})[m.id] || {p: [], w: []}; p += c.p.length; w += c.w.length; gp += g.p.length; gw += g.w.length; });
+  return {p, w, gp, gw};
+}
+const norm = s => ' ' + String(s || '').toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' -]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+// words are checked on the device too (an inflected form like "requests" counts for "request")
+function wordsUsed(m, heard) {
+  const c = coreOf(m), g = coreGot(m.id), h = norm(heard), out = [];
+  c.w.forEach((w, i) => {
+    if (g.w.includes(i)) return;
+    const k = norm(w[0]).trim();
+    if (new RegExp('(^| )' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "(s|es|ed|d|ing|'s)?( |$)").test(h.trim())) out.push(i);
+  });
+  return out;
+}
+
 // ---------- saved state ----------
 const P = {name:'CD', level:'mid', tips:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
 try { Object.assign(P, JSON.parse(localStorage.getItem('eng-set') || '{}')); } catch (e) {}
@@ -537,11 +658,35 @@ function pop(text) {
   setTimeout(() => d.remove(), 1500);
   try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
 }
+function celebrate(n, hearts) {
+  const box = $('stageBox');
+  const inStage = box && !box.hidden;
+  const layer = document.createElement('div');
+  layer.className = 'fx-layer' + (inStage ? '' : ' full');
+  const cols = ['#f5b03c', '#ff6b9e', '#4fd6a1', '#7d8bff', '#fff3c4', '#ff6b6b'];
+  for (let i = 0; i < (n || 24); i++) {
+    const c = document.createElement('i');
+    c.className = 'cf';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = cols[i % cols.length];
+    c.style.animationDelay = Math.random() * 0.5 + 's';
+    layer.appendChild(c);
+  }
+  if (hearts && inStage) ['❤️', '👏', '✨', '🎉'].forEach((h, k) => {
+    const e = document.createElement('span');
+    e.className = 'hrt'; e.textContent = h;
+    e.style.left = (66 + k * 6) + '%'; e.style.top = '30%'; e.style.animationDelay = k * 0.18 + 's';
+    layer.appendChild(e);
+  });
+  (inStage ? box : document.body).appendChild(layer);
+  setTimeout(() => layer.remove(), 3000);
+}
 function renderPill() { $('fanPill').textContent = '⭐ ' + G.fans.toLocaleString(); }
 let pendingLv = null, keepAct = null;
 function levelUp(i) {
   if (!$('sumSheet').hidden) { pendingLv = i; return; }
   keepAct = null;
+  celebrate(60);
   const t = TITLES[i];
   $('sumTitle').textContent = '升級了！';
   $('sumBody').innerHTML = `<div class="lvup"><div style="font-size:48px">${t[1]}</div>你現在是<b>${esc(t[2])}</b>已經可以：${esc(t[3])}</div>` +
@@ -563,17 +708,17 @@ function renderHome() {
   setHead('駐唱歌手英語之路', '從街頭唱到世界巡演', false);
   const ti = titleIdx(G.fans), t = TITLES[ti], nx = TITLES[ti + 1];
   const pct = nx ? Math.round((G.fans - t[0]) / (nx[0] - t[0]) * 100) : 100;
-  const starsTot = Object.values(G.stars).reduce((a, b) => a + b, 0);
+  const starsTot = Object.values(G.stars).reduce((a, b) => a + b, 0), ct = coreTotals();
   let h = '';
   if (!GKEY) h += '<div class="warn">還沒有 AI 金鑰：請用家人傳來的完整連結開一次，或按右上角「⋯」貼上 Gemini 金鑰。</div>';
   if (!canRec) h += '<div class="warn">這個瀏覽器不能錄音，只能打字。Android 請用 Chrome、iPhone 請用 Safari。</div>';
   const nm = MISSIONS[unlockedIdx()];
-  h += `<div class="hero">${sceneSVG(nm.scene, nm.prop || 'micstand', 'me')}<div class="t"><div class="av">${t[1]}</div><div><div class="lv">LV ${ti + 1}</div><div class="nm">${esc(t[2])}</div></div></div>` +
+  h += `<div class="hero">${sceneSVG(nm.scene, nm.prop || 'micstand')}<div class="t"><div class="av">${t[1]}</div><div><div class="lv">LV ${ti + 1}</div><div class="nm">${esc(t[2])}</div></div></div>` +
     `<div class="can">已經可以：<b>${esc(t[3])}</b></div>` +
     `<div class="bar"><i style="width:${pct}%"></i></div>` +
     `<div class="nx">${nx ? `再 ${nx[0] - G.fans} 粉絲升級：${nx[1]} ${esc(nx[2])}` : '已經是最高等級了！'}</div>` +
-    `<div class="stats"><div><b>🔥 ${G.streak || 0}</b>連續天數</div><div><b>★ ${starsTot}</b>星星</div><div><b>🃏 ${G.cards.length}</b>句卡</div></div></div>`;
-  h += `<div class="tabs" role="tablist">${[['road', '🎤 闖關'], ['sing', '🎶 唱歌關'], ['cards', '🃏 句卡']].map(([k, n]) =>
+    `<div class="stats"><div><b>${G.streak || 0}</b>🔥 連續天</div><div><b>${starsTot}</b>⭐ 星星</div><div><b>${ct.gp}<small>/${ct.p}</small></b>📘 必學句</div><div><b>${ct.gw}<small>/${ct.w}</small></b>🔤 單字</div></div></div>`;
+  h += `<div class="tabs" role="tablist">${[['road', '🎤 闖關'], ['cards', '📘 必學'], ['sing', '🎶 唱歌']].map(([k, n]) =>
     `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${n}</button>`).join('')}</div><div id="tabBody"></div>`;
   $('main').innerHTML = h;
   $('main').scrollTop = 0;
@@ -588,7 +733,7 @@ function renderRoad() {
     if (m.ch !== ch) { ch = m.ch; h += `<div class="sect">${esc(ch)}</div>`; }
     const s = G.stars[m.id] || 0, lock = i > u;
     h += `<button class="node${lock ? ' lock' : ''}${i === u && !s ? ' next' : ''}" data-m="${m.id}" ${lock ? 'aria-disabled="true"' : ''}>` +
-      `<span class="em">${lock ? '🔒' : m.em}</span><span class="tx"><b>${esc(m.name)}${m.type === 'script' && !lock ? '<span class="tag">念稿</span>' : ''}</b><small>${lock ? '過了上一關就解鎖' : esc(m.place)}</small></span>` +
+      `<span class="em">${lock ? '🔒' : m.em}</span><span class="tx"><b>${esc(m.name)}${m.type === 'script' && !lock ? '<span class="tag">念稿</span>' : ''}</b><small>${lock ? '過了上一關就解鎖' : esc(m.place) + (s ? ` · 📘 ${coreGot(m.id).p.length + coreGot(m.id).w.length}/${coreOf(m).p.length + coreOf(m).w.length}` : '')}</small></span>` +
       `<span class="st">${lock ? '' : '★'.repeat(s) + '<span style="opacity:.3">' + '★'.repeat(3 - s) + '</span>'}</span></button>`;
   });
   h += `<div class="sect">隨時都能玩</div><button class="node" data-m="free"><span class="em">${FREE.em}</span><span class="tx"><b>${FREE.name}</b><small>${FREE.place}，也會加粉絲</small></span></button>`;
@@ -602,10 +747,38 @@ function renderRoad() {
   if (r) r.onclick = () => { unlock(); renderChat(); };
 }
 function renderCards() {
-  if (!G.cards.length) { $('tabBody').innerHTML = '<p class="note">還沒有句卡。聊天時 AI 教你的更自然說法、結算時的好用句子，都會收進來。</p>'; return; }
-  $('tabBody').innerHTML = `<p class="note">收集了 ${G.cards.length} 張句卡。按喇叭聽發音，跟著唸。</p>` + G.cards.map((c, k) =>
+  const ct = coreTotals();
+  let h = `<p class="note">每一關都有固定的必學句子和單字。對話時自己講出來（意思對、說法接近就算），就會打勾。目前學會 ${ct.gp}/${ct.p} 句、${ct.gw}/${ct.w} 個單字。</p><div class="core">`;
+  let ch = '';
+  MISSIONS.forEach(m => {
+    if (m.ch !== ch) { ch = m.ch; h += `<div class="sect">${esc(ch)}</div>`; }
+    const c = coreOf(m), g = coreGot(m.id);
+    h += `<details class="mc"><summary><span>${m.em} ${esc(m.name)}</span><small>${g.p.length + g.w.length}/${c.p.length + c.w.length}</small></summary>` + coreListHtml(m) + '</details>';
+  });
+  h += '</div>';
+  if (G.cards.length) h += `<div class="sect">我的句卡（${G.cards.length}）：AI 教你的更自然說法</div>` + G.cards.map((c, k) =>
     `<div class="card"><div><b>${esc(c.en)}</b><small>${esc(c.zh)}</small></div><button class="tb" data-c="${k}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('');
+  $('tabBody').innerHTML = h;
   $('tabBody').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { unlock(); devSpeak(G.cards[+b.dataset.c].en, +P.rate); });
+  bindCoreSpeak($('tabBody'));
+}
+function coreListHtml(m) {
+  const c = coreOf(m), g = coreGot(m.id);
+  return c.p.map((p, i) => `<div class="ck${g.p.includes(i) ? ' got' : ''}"><span class="m">${g.p.includes(i) ? '✅' : '⬜'}</span><div><b>${esc(p[0])}</b>${p[1] ? `<small>${esc(p[1])}</small>` : ''}</div><button class="tb" data-cs="${esc(p[0])}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('') +
+    (c.w.length ? '<div class="words">' + c.w.map((w, i) => `<button class="wd${g.w.includes(i) ? ' got' : ''}" data-cs="${esc(w[0])}">${g.w.includes(i) ? '✓ ' : ''}${esc(w[0])}<small>${esc(w[1])}</small></button>`).join('') + '</div>' : '');
+}
+function bindCoreSpeak(el) {
+  el.querySelectorAll('[data-cs]').forEach(b => b.onclick = e => { e.preventDefault(); unlock(); devSpeak(b.dataset.cs, +P.rate); });
+}
+function openCore() {
+  const m = mission(chat.mid);
+  if (m.id === 'free') { toast('自由聊天沒有必學內容，去闖關吧'); return; }
+  const c = coreOf(m), g = coreGot(m.id);
+  $('sumTitle').textContent = `本關必學 ${g.p.length + g.w.length}/${c.p.length + c.w.length}`;
+  $('sumBody').innerHTML = '<p class="note">對話時自己講出這些句子或單字就會打勾。按喇叭聽發音。</p><div class="core">' + coreListHtml(m) + '</div>';
+  bindCoreSpeak($('sumBody'));
+  keepAct = null; $('keepBtn').textContent = '回去練'; $('mapBtn').hidden = true;
+  $('sumSheet').hidden = false;
 }
 
 // ---------- mission chat ----------
@@ -614,7 +787,8 @@ function startMission(id) {
   unlock(); stopAll();
   const m = mission(id);
   if (m.type === 'script') { startScript(m); return; }
-  chat = {mid: id, level: P.level, msgs: [], done: m.goals.map(() => false), earned: 0, combo: 0, turns: 0, settled: false};
+  chat = {mid: id, level: P.level, msgs: [], done: m.goals.map(() => false), earned: 0, combo: 0, turns: 0, settled: false,
+          twist: ((G.stars[id] || 0) >= 1 || id === 'free') && Math.random() < 0.6 ? Math.floor(Math.random() * TWISTS.length) : -1};
   saveChat();
   renderChat();
   aiOpen();
@@ -628,7 +802,7 @@ function renderChat() {
   setHead(m.em + ' ' + m.name, m.id === 'free' ? '自由聊天' : '完成三個任務拿三顆星', true);
   renderGoals();
   const mm = $('main');
-  mm.innerHTML = `<div class="story">🎬 ${esc(m.story)}</div>` + chat.msgs.map(msgHtml).join('') + (allDone() ? winHtml() : '');
+  mm.innerHTML = `<div class="story">🎬 ${esc(m.story)}</div>` + (chat.twist >= 0 ? `<div class="twist">⚡ 突發狀況：${esc(TWISTS[chat.twist][0])}</div>` : '') + chat.msgs.map(msgHtml).join('') + (allDone() ? winHtml() : '');
   mm.scrollTop = mm.scrollHeight;
   renderStatus();
 }
@@ -965,6 +1139,8 @@ function basePrompt() {
     `About the learner: ${P.name ? 'called ' + P.name + ', ' : ''}a Taiwanese graduate student in oral communication who studied tourism, sings as a street performer and resident singer in restaurants and bars, and wants to become a bilingual host. Native language: Mandarin (Taiwan).`,
     'Role-play: ' + m.role,
     m.goals.length ? 'The learner\'s goals in this scene: ' + m.goals.map((g, i) => `(${i}) ${g[1]}`).join('; ') + '. Steer the conversation so the learner gets natural chances to do the goals not done yet, without naming them.' : '',
+    chat.twist >= 0 ? 'Surprise twist in this scene (play it out in character): ' + TWISTS[chat.twist][1] : '',
+    coreOf(m).p.length ? 'Key phrases the learner is practising here. Use one of them naturally in your line now and then, so they hear it in context: ' + coreOf(m).p.map(p => '"' + p[0] + '"').join(', ') + '.' : '',
     'Your English level: ' + LEVELS[chat.level],
     'Stay in character. Be warm and fun. Keep each turn short and spoken (1–3 sentences, no lists, no emoji, no stage directions) and usually end with something easy to respond to.',
     'Write Chinese in Traditional Chinese as used in Taiwan.'
@@ -992,15 +1168,17 @@ async function learnerTurn(inp) {
   const me = addMsg({who: 'me', wait: true});
   updMsg(me); renderStatus();
   const open = m.goals.map((g, i) => chat.done[i] ? null : `(${i}) ${g[1]}`).filter(Boolean);
+  const cg = coreGot(m.id), openP = coreOf(m).p.map((p, i) => cg.p.includes(i) ? null : `(${i}) "${p[0]}"`).filter(Boolean);
   const prompt = basePrompt() + '\n\nConversation so far:\n' + (transcript() || '(none)') + '\n\n' +
     (inp.audio ? 'The audio clip is the learner\'s next turn.' : 'The learner\'s next turn (typed): ' + inp.text) + '\n' +
-    'Reply with JSON only:\n{"heard": "", "english": true, "better": "", "note": "", "ok": "", "goals": [], "reply": "", "reply_zh": ""}\n' +
+    'Reply with JSON only:\n{"heard": "", "english": true, "better": "", "note": "", "ok": "", "goals": [], "used": [], "reply": "", "reply_zh": ""}\n' +
     '"heard": exactly what the learner said, as they said it (keep their mistakes; keep any Chinese in Chinese characters). If the clip has no clear speech from the learner (silence, noise, coughing, background talk, music, or only a synthetic voice reading the partner\'s line), use "" for every text field.\n' +
     '"english": true if the learner mainly spoke English, false if mainly Chinese.\n' +
     '"better": a more natural way a native speaker would say what the learner meant; "" if it is already natural and correct. If they spoke Chinese, "better" is how to say it in English. Keep their meaning and tone, keep it short.\n' +
     '"note": one short sentence in Traditional Chinese on the key change; "" if "better" is "".\n' +
     '"ok": if "better" is "", a 2–6 word English compliment on something specific they did well; otherwise "".\n' +
     '"goals": the numbers of these goals that the learner achieved in this turn (be generous: an attempt in clear enough English counts): ' + (open.length ? open.join('; ') : 'none left, use []') + '.\n' +
+    '"used": the numbers of these key phrases that the learner said in this turn (the same meaning in nearly the same words counts; small slips are fine): ' + (openP.length ? openP.join('; ') : 'none left, use []') + '.\n' +
     '"reply": your next line in character, responding naturally to what they meant. Never correct them inside the reply.\n"reply_zh": the reply in Traditional Chinese.';
   const parts = [{text: prompt}];
   if (inp.audio) parts.push({inlineData: {mimeType: 'audio/wav', data: inp.audio}});
@@ -1023,6 +1201,16 @@ async function learnerTurn(inp) {
     const newly = (Array.isArray(o.goals) ? o.goals : []).map(Number).filter(i => i >= 0 && i < chat.done.length && !chat.done[i]);
     newly.forEach(i => { chat.done[i] = true; });
     pts += newly.length * 30;
+    const cp = (Array.isArray(o.used) ? o.used : []).map(Number).filter(i => i >= 0 && i < coreOf(m).p.length && !cg.p.includes(i));
+    const cw = english ? wordsUsed(m, heard) : [];
+    cp.forEach(i => cg.p.push(i)); cw.forEach(i => cg.w.push(i));
+    if (cp.length || cw.length) {
+      pts += cp.length * 12 + cw.length * 5;
+      tags.push('📘+' + (cp.length + cw.length));
+      const names = cp.map(i => coreOf(m).p[i][0]).concat(cw.map(i => coreOf(m).w[i][0]));
+      setTimeout(() => { toast('📘 學會：' + names.join('、')); celebrate(10); }, newly.length * 1600 + 300);
+      saveG();
+    }
     if (me.better) addCard(me.better, me.note);
     me.gain = `+${pts} 粉絲${tags.length ? ' · ' + tags.join(' · ') : ''}`;
     chat.earned += pts; chat.turns++;
@@ -1030,7 +1218,7 @@ async function learnerTurn(inp) {
     touchDay();
     if (newly.length) {
       renderGoals();
-      newly.forEach((i, k) => setTimeout(() => toast('✅ 任務完成：' + m.goals[i][0]), k * 1600));
+      newly.forEach((i, k) => setTimeout(() => { toast('✅ 任務完成：' + m.goals[i][0]); celebrate(30, true); }, k * 1600));
       const st = chat.done.filter(Boolean).length;
       if (st > (G.stars[chat.mid] || 0)) { G.stars[chat.mid] = st; }
       if (allDone() && !$('winBox')) $('main').insertAdjacentHTML('beforeend', winHtml());
@@ -1082,11 +1270,12 @@ async function settle() {
   const m = mission(chat.mid);
   const stars = chat.done.filter(Boolean).length;
   let bonus = 0;
-  if (!chat.settled) { bonus = m.goals.length ? stars * 20 : 15; chat.settled = true; saveChat(); }
+  if (!chat.settled) { bonus = (m.goals.length ? stars * 20 : 15) + (chat.twist >= 0 && (stars || !m.goals.length) ? 30 : 0); chat.settled = true; saveChat(); }
+  if (stars === 3) setTimeout(() => celebrate(50), 300);
   $('sumTitle').textContent = '本場結算';
   $('keepBtn').textContent = '繼續聊'; $('mapBtn').hidden = false;
   const head = `<div class="reward">${m.goals.length ? `<div class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></div>` : ''}` +
-    `<div class="f">+${chat.earned + bonus} 粉絲</div><div class="note">${stars === 3 ? '完美演出！' : stars ? '過關了！下一關已解鎖' : '再完成一個任務就能過關'}${bonus ? `（結算獎勵 +${bonus}）` : ''}</div></div>`;
+    `<div class="f">+${chat.earned + bonus} 粉絲</div><div class="note">${stars === 3 ? '完美演出！' : stars ? '過關了！下一關已解鎖' : '再完成一個任務就能過關'}${bonus ? `（結算獎勵 +${bonus}${chat.twist >= 0 && bonus >= 30 ? '，含突發狀況 +30' : ''}）` : ''}</div></div>`;
   $('sumBody').innerHTML = head + '<p class="note">教練正在看你的表現…</p><span class="dots"><i></i><i></i><i></i></span>';
   $('sumSheet').hidden = false;
   if (bonus) addFans(bonus, '🏁');
@@ -1100,11 +1289,14 @@ async function settle() {
     let got = 0;
     ph.forEach(p => { if (addCard(p.en, p.zh)) got++; });
     fx.forEach(f => { if (addCard(f.better, f.why)) got++; });
-    $('sumBody').innerHTML = head + `<p>${esc(o.overall || '')}</p>` +
+    const c = coreOf(m), g = coreGot(m.id), todo = c.p.filter((p, i) => !g.p.includes(i)).slice(0, 3);
+    const coreH = c.p.length ? `<h3>本關必學進度 ${g.p.length + g.w.length}/${c.p.length + c.w.length}</h3>` + (todo.length ? '<p class="note">下次試著說：</p>' + todo.map(p => `<div class="ck"><span class="m">⬜</span><div><b>${esc(p[0])}</b><small>${esc(p[1])}</small></div><button class="tb" data-cs="${esc(p[0])}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('') : '<p class="note">這關的必學句全部學會了！</p>') : '';
+    $('sumBody').innerHTML = head + `<p>${esc(o.overall || '')}</p>` + coreH +
       (got ? `<p class="note">🃏 收集到 ${got} 張新句卡</p>` : '') +
       (fx.length ? '<h3>升級你的說法</h3>' + fx.map(f => `<div class="fx"><div class="s">${esc(f.said)}</div><div class="b">${esc(f.better)}</div><div class="w">${esc(f.why)}</div></div>`).join('') : '') +
       (ph.length ? '<h3>這個場景好用的句子</h3>' + ph.map((p, k) => `<div class="card"><div><b>${esc(p.en)}</b><small>${esc(p.zh)}</small></div><button class="tb" data-ph="${k}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('') : '');
     $('sumBody').querySelectorAll('[data-ph]').forEach(b => b.onclick = () => devSpeak(ph[+b.dataset.ph].en, +P.rate));
+    bindCoreSpeak($('sumBody'));
   } catch (e) {
     $('sumBody').innerHTML = head + `<p class="note">${esc(gemErr(e))}（講評沒拿到，粉絲和星星已經記好了）</p>`;
   }
@@ -1201,6 +1393,8 @@ async function scriptDone() {
     scr.earned += pts;
     touchDay();
     if (res.zh) addCard(line, res.zh);
+    if (total >= 60) { const g = coreGot(scr.m.id); if (!g.p.includes(scr.idx)) { g.p.push(scr.idx); saveG(); } }
+    if (total >= 85) setTimeout(() => celebrate(30, true), 200);
     renderScript();
     addFans(pts, killed ? `👾×${killed}` : '🎙️');
     if (old && total > old.total) setTimeout(() => toast('📈 進步了！'), 1500);
@@ -1328,6 +1522,7 @@ async function singDone() {
     const pts = Math.round(total / 4) + killed.length * 15 + (isBest && rec.times > 1 ? 10 : 0);
     renderSing();
     addFans(pts, killed.length ? `👾×${killed.length}` : '🎶');
+    if (total >= 82) setTimeout(() => celebrate(40, true), 200);
     if (isBest && (rec.times || 0) > 1) setTimeout(() => toast('🏆 新的最佳成績！'), 1500);
   } catch (e) {
     sing.busy = false; renderSingRec();
@@ -1364,6 +1559,7 @@ $('typeRow').onsubmit = e => {
   learnerTurn({text: t});
 };
 $('helpBtn').onclick = hint;
+$('coreBtn').onclick = () => { if (chat) openCore(); };
 $('endBtn').onclick = settle;
 $('back').onclick = () => { tab = view === 'sing' ? 'sing' : view === 'home' ? tab : 'road'; renderHome(); };
 $('keepBtn').onclick = () => { closeSum(); const f = keepAct; keepAct = null; if (f) f(); };
