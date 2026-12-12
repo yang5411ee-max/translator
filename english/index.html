@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15141f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>駐唱歌手英語之路</title>
+<style>
+/* A game, not a course: a singer's road from street busking to a world tour, told in English.
+   Night-stage look: deep plum dark, amber spotlight, mint for wins, coral for monsters. Big buttons, few words. */
+:root{color-scheme:dark;
+  --bg:#15141f;--card:#221f33;--card2:#2c2842;--ink:#f4f1ea;--mute:#a9a4bd;--line:#3a3654;
+  --amber:#f5b03c;--amberInk:#2a1a00;--mint:#4fd6a1;--mintBg:#173a2e;--coral:#ff6b6b;--coralBg:#3d1f26;--blue:#7d8bff;
+  --ai:#3a2f1c;--aiInk:#ffe3ad;--me:#4b44a0;--rec:#ff4f5e;--focus:#f5b03c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei","Segoe UI",sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;background:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.hb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.hb:active{background:var(--line)}
+.fanpill{font-size:14px;background:var(--card);border-radius:20px;padding:4px 10px;white-space:nowrap}
+main{flex:1;overflow-y:auto;padding:16px}
+/* home */
+.hero{background:linear-gradient(135deg,#3b2a5e,#221f33 60%);border:1px solid var(--line);border-radius:20px;padding:16px}
+.hero .t{display:flex;gap:12px;align-items:center}
+.hero .av{font-size:42px;line-height:1}
+.hero .lv{font-size:13px;color:var(--amber);font-weight:600}
+.hero .nm{font-size:21px;font-weight:700;line-height:1.3}
+.hero .can{font-size:14px;color:var(--mute);margin-top:8px}
+.hero .can b{color:var(--mint);font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),#ffd27a);border-radius:5px;transition:width .6s}
+.hero .nx{font-size:13px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{background:rgba(0,0,0,.25);border-radius:12px;padding:8px;text-align:center;font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:16px 0 12px;background:var(--card);border-radius:14px;padding:4px}
+.tabs button{flex:1;padding:9px 4px;border-radius:10px;font-size:15px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--amber);color:var(--amberInk);font-weight:700}
+.road{position:relative;padding-left:4px}
+.node{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;position:relative}
+.node .em{font-size:30px;width:46px;height:46px;display:grid;place-items:center;background:var(--card2);border-radius:12px;flex:none}
+.node .tx{flex:1}
+.node b{display:block;font-size:16px;line-height:1.35}
+.node small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
+.node .st{font-size:16px;letter-spacing:1px;color:var(--amber);white-space:nowrap}
+.node.lock{opacity:.5}
+.node.next{border-color:var(--amber);box-shadow:0 0 0 3px rgba(245,176,60,.18)}
+.node .ch{font-size:11px;color:var(--amber);font-weight:700;letter-spacing:.5px}
+.sect{font-size:13px;color:var(--mute);margin:16px 0 8px;font-weight:600}
+.free{display:flex;gap:8px}.free .node{flex:1}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.warn{background:var(--coralBg);color:#ffd0d0;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.card div{flex:1}.card small{display:block;color:var(--mute);font-size:14px}
+.card b{font-size:17px}
+.tb{font-size:13px;color:var(--mute);padding:4px 8px;border-radius:8px;display:inline-flex;align-items:center;gap:4px}
+.tb .ic{width:16px;height:16px}
+.tb.on{color:var(--amber)}
+/* mission view */
+.story{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:10px 12px;font-size:15px;color:var(--mute);margin-bottom:14px}
+.goals{display:flex;flex-direction:column;gap:4px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.goal{font-size:14px;color:var(--mute);display:flex;gap:6px;align-items:flex-start;line-height:1.4}
+.goal.ok{color:var(--mint)}
+.goal.ok span{text-decoration:line-through;text-decoration-color:rgba(79,214,161,.5)}
+.msg{margin:0 0 14px;display:flex;flex-direction:column}
+.bub{max-width:88%;border-radius:18px;padding:10px 14px;font-size:18px}
+.ai .bub{background:var(--ai);color:var(--aiInk);border-bottom-left-radius:6px;align-self:flex-start}
+.me .bub{background:var(--me);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.zh{font-size:15px;opacity:.8;margin-top:4px;border-top:1px dashed currentColor;padding-top:4px}
+.tools{display:flex;gap:4px;margin-top:4px;align-self:flex-start}
+.tip{align-self:flex-end;max-width:88%;background:var(--mintBg);color:#c4f5e0;border-radius:14px;padding:8px 12px;margin-top:6px;font-size:15px}
+.tip .bt{font-size:17px;font-weight:600}
+.tip .bt button{color:inherit;vertical-align:middle;margin-left:4px}
+.gain{align-self:flex-end;font-size:13px;color:var(--amber);margin-top:4px;font-weight:600}
+.win{background:var(--mintBg);color:#c4f5e0;border-radius:14px;padding:10px 12px;text-align:center;margin:0 0 14px;font-weight:600}
+.dots{display:inline-flex;gap:4px;padding:4px 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.4;animation:d 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes d{50%{opacity:1}}
+footer{border-top:1px solid var(--line);padding:8px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.status{grid-column:1/-1;text-align:center;font-size:14px;color:var(--mute);min-height:21px}
+.status b{color:var(--amber)}
+.mic{width:76px;height:76px;border-radius:50%;background:var(--amber);color:var(--amberInk);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35);position:relative}
+.mic .ic{width:34px;height:34px}
+.mic.on{background:var(--rec);color:#fff}
+.mic.on.hot::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:4px solid var(--rec);animation:p 1.2s infinite}
+@keyframes p{0%{opacity:.9;transform:scale(.95)}100%{opacity:0;transform:scale(1.25)}}
+.side{display:flex;gap:4px}.side.r{justify-content:flex-end}
+.sb{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mute);padding:6px;border-radius:12px;min-width:52px}
+.sb .ic{width:24px;height:24px;color:var(--ink)}
+.sb.glow{color:var(--amber)}.sb.glow .ic{color:var(--amber);animation:g 1s infinite alternate}
+@keyframes g{to{transform:scale(1.2)}}
+.type{grid-column:1/-1;display:flex;gap:8px}
+.type input{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px}
+.type button{background:var(--me);color:#fff;border-radius:12px;padding:0 16px}
+/* singing */
+.tier{margin-bottom:14px}
+.tier h3{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between}
+.tier h3 small{color:var(--mute);font-weight:400;font-size:13px}
+.songs{display:flex;flex-wrap:wrap;gap:6px}
+.song{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:14px}
+.song .bs{color:var(--amber);font-size:12px;margin-left:4px}
+.inp{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;margin-top:6px}
+textarea.inp{min-height:80px;resize:vertical}
+.big{display:block;width:100%;margin:14px 0 8px;padding:15px;border-radius:16px;background:var(--amber);color:var(--amberInk);font-size:18px;font-weight:700}
+.big.rec{background:var(--rec);color:#fff}
+.meter{height:12px;border-radius:6px;background:var(--card);overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;width:0;background:var(--rec);transition:width .08s}
+.score{text-align:center;margin:8px 0 14px}
+.score .g{font-size:64px;font-weight:800;line-height:1;color:var(--amber)}
+.score .n{font-size:15px;color:var(--mute)}
+.sk{display:grid;grid-template-columns:5.5em 1fr 2.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.sk .bar{margin:0}
+.mon{background:var(--coralBg);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.mon .e{font-size:26px;line-height:1}
+.mon div{flex:1}.mon b{font-size:18px}.mon small{display:block;color:#ffc9c9;font-size:14px}
+.mon.dead{background:var(--mintBg)}.mon.dead small{color:#c4f5e0}
+/* sheets */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet>div{background:var(--bg);width:100%;max-width:720px;max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px;padding-bottom:max(18px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet h2{margin:0 0 12px;font-size:20px;display:flex;align-items:center}
+.sheet h2 span{flex:1}
+.sheet h3{font-size:16px;margin:18px 0 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row label{flex:1}
+.row small{display:block;color:var(--mute);font-size:13px}
+.row select,.row input[type=text]{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 8px;max-width:55%}
+.sw{appearance:none;width:48px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked{background:var(--amber)}.sw:checked::after{left:23px}
+.fx{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.fx .s{color:var(--mute);text-decoration:line-through;font-size:15px}
+.fx .b{font-weight:600;font-size:17px}
+.fx .w{font-size:14px;color:var(--mute)}
+.reward{text-align:center;padding:8px 0}
+.reward .stars{font-size:44px;letter-spacing:6px;color:var(--amber)}
+.reward .stars .off{color:var(--line)}
+.reward .f{font-size:22px;font-weight:700}
+.lvup{background:linear-gradient(135deg,#5b3d10,#3b2a5e);border-radius:16px;padding:14px;text-align:center;margin:12px 0}
+.lvup b{display:block;font-size:22px;color:var(--amber)}
+.btn{padding:12px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:16px}
+.btn.pri{background:var(--amber);color:var(--amberInk);border-color:transparent;font-weight:700}
+.btns{display:flex;gap:8px;margin-top:16px}.btns .btn{flex:1}
+.toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:#2c2842;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;max-width:90%;z-index:10;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.stagebox{flex:none;padding:0 0 0;background:#0b0a12;line-height:0}
+.scene{display:block;width:100%;height:min(25vh,190px)}
+.hero .scene{height:150px;border-radius:14px;margin-bottom:12px}
+.scene .pf{transition:filter .3s}
+.scene.me .pf{filter:drop-shadow(0 0 6px #ffe7a3)}
+.scene .spot{opacity:.35;transition:opacity .3s}
+.scene.me .spot{opacity:1}
+.scene.ai .pt{animation:bob .5s infinite alternate}
+@keyframes bob{to{transform:translateY(-3px)}}
+.scene .neon{animation:fl 2.4s infinite}
+@keyframes fl{0%,100%{opacity:1}50%{opacity:.6}}
+.scene .bulb:nth-child(odd){animation:fl 1.8s infinite}
+.scene .spk{animation:fl .9s infinite}
+.scene .pt{transform-box:fill-box}
+.tag{display:inline-block;font-size:11px;background:var(--blue);color:#0d0f2b;border-radius:6px;padding:0 5px;margin-left:4px;font-weight:700;vertical-align:2px}
+.prompter{background:#0b0a12;border:2px solid var(--line);border-radius:18px;padding:18px 16px;text-align:center;margin:4px 0 8px}
+.prompter .k{font-size:13px;color:var(--mute);margin-bottom:6px}
+.prompter .l{font-size:24px;line-height:1.4;font-weight:700;color:#fff}
+.prompter .l .bad{color:var(--coral);text-decoration:underline wavy}
+.pdots{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.pdots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.pdots i.d{background:var(--mint)}.pdots i.c{background:var(--amber)}
+.row2{display:flex;gap:8px}.row2 .big{flex:1;margin:6px 0}
+.big.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;font-weight:800;color:var(--amber);pointer-events:none;z-index:11;animation:up 1.4s ease-out forwards;text-shadow:0 2px 12px rgba(0,0,0,.6);white-space:nowrap}
+@keyframes up{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-kb" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-spk" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></symbol>
+</svg>
+<div class="app">
+  <header>
+    <button class="hb" id="back" aria-label="回到地圖" hidden><svg class="ic"><use href="#i-back"/></svg></button>
+    <h1 id="title"></h1>
+    <span class="fanpill" id="fanPill"></span>
+    <button class="hb" id="moreBtn" aria-label="設定"><svg class="ic"><use href="#i-more"/></svg></button>
+  </header>
+  <div class="stagebox" id="stageBox" hidden></div>
+  <div class="goals" id="goals" hidden></div>
+  <main id="main"></main>
+  <footer id="foot" hidden>
+    <div class="status" id="status"></div>
+    <div class="side">
+      <button class="sb" id="kbBtn"><svg class="ic"><use href="#i-kb"/></svg>打字</button>
+      <button class="sb" id="helpBtn"><svg class="ic"><use href="#i-bulb"/></svg>提示</button>
+    </div>
+    <button class="mic" id="mic" aria-label="開始說話"><svg class="ic"><use href="#i-mic"/></svg></button>
+    <div class="side r">
+      <button class="sb" id="endBtn"><svg class="ic"><use href="#i-flag"/></svg>結算</button>
+    </div>
+    <form class="type" id="typeRow" hidden>
+      <input id="typeIn" placeholder="用英文打字回覆（中文也可以）" autocomplete="off" enterkeyhint="send">
+      <button type="submit">送出</button>
+    </form>
+  </footer>
+</div>
+
+<div class="sheet" id="setSheet" hidden><div>
+  <h2><span>設定</span><button class="hb" data-close aria-label="關閉"><svg class="ic"><use href="#i-x"/></svg></button></h2>
+  <div class="row"><label for="sName">你的名字或藝名<small>念稿和 AI 會這樣叫你</small></label><input type="text" id="sName" autocomplete="off"></div>
+  <div class="row"><label for="sLevel">AI 說話的難度</label><select id="sLevel"><option value="easy">入門</option><option value="mid">中級</option><option value="hard">進階</option></select></div>
+  <div class="row"><label for="sTips">每句提醒更自然的說法</label><input type="checkbox" class="sw" id="sTips"></div>
+  <div class="row"><label for="sZh">自動顯示中文翻譯<small>關掉時，按「中文」才看</small></label><input type="checkbox" class="sw" id="sZh"></div>
+  <div class="row"><label for="sRate">AI 說話速度</label><select id="sRate"><option value="0.8">慢</option><option value="0.92">稍慢</option><option value="1">正常</option><option value="1.1">稍快</option></select></div>
+  <div class="row"><label for="sGap">說完停幾秒算一句<small>常想很久再接下去，就調長一點</small></label><select id="sGap"><option value="1.2">1.2 秒</option><option value="1.6">1.6 秒</option><option value="2.2">2.2 秒</option><option value="3">3 秒</option></select></div>
+  <div class="row"><label for="sVoice">AI 的口音</label><select id="sVoice"><option value="en-US">美式</option><option value="en-GB">英式</option><option value="en-AU">澳洲</option></select></div>
+  <div class="row"><label for="sKey">Gemini 金鑰<small>只存在這支手機的瀏覽器裡</small></label><input type="text" id="sKey" placeholder="貼上金鑰" autocomplete="off" spellcheck="false"></div>
+  <p class="note">說的話和唱的歌會送到 Google Gemini 辨識、評分（免費版內容可能被 Google 用來改進產品）。進度和對話只存在這支手機。</p>
+</div></div>
+
+<div class="sheet" id="sumSheet" hidden><div>
+  <h2><span id="sumTitle">結算</span><button class="hb" data-close aria-label="關閉"><svg class="ic"><use href="#i-x"/></svg></button></h2>
+  <div id="sumBody"></div>
+  <div class="btns" id="sumBtns"><button class="btn" id="keepBtn">繼續</button><button class="btn pri" id="mapBtn">回地圖</button></div>
+</div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- the road: a singer-host's career, chapter by chapter ----------
+// type 'talk' (default): role-play conversation with three goals; type 'script': read host lines aloud, scored line by line
+const MISSIONS = [
+  {id:'busk', ch:'第一章 街頭起步', em:'🎸', scene:'street', prop:'guitar', name:'西門町街頭演出', place:'外國背包客停下來聽你唱',
+   story:'你在西門町唱完一首歌，一位澳洲來的背包客 Mia 停下來拍手，走過來跟你說話。',
+   role:'You are Mia, a backpacker from Australia, who stopped to listen to the learner busking in Ximending, Taipei. You loved the song. Chat after it: ask about them and their music, where you can hear more, and ask about the area.',
+   goals:[['跟對方打招呼、介紹自己','greeted the listener and introduced themselves'],['告訴對方去哪裡聽你的歌（IG、YouTube…）','told the listener where to find their music (Instagram, YouTube, a venue, etc.)'],['推薦附近好吃或好玩的地方','recommended a place to eat or visit nearby']]},
+  {id:'cafe', ch:'第一章 街頭起步', em:'☕', scene:'cafe', prop:'guitar', name:'咖啡廳認識新朋友', place:'交換學生看到你的吉他來搭話',
+   story:'在華山的咖啡廳，隔壁桌的美國交換學生 Sam 看到你的吉他，好奇地跟你聊起來。',
+   role:'You are Sam, an American exchange student in Taipei who loves music. At a cafe in Huashan you notice the learner\'s guitar and start chatting like a new friend: music tastes, life in Taipei, food.',
+   goals:[['說你喜歡唱什麼類型的歌','said what kind of music or songs they like to sing'],['問對方一個關於他自己的問題','asked Sam a question about himself'],['邀請對方來聽你表演','invited Sam to come to one of their shows']]},
+  {id:'tour', ch:'第二章 在地生活', em:'🏮', scene:'oldstreet', prop:'', name:'帶遊客逛三峽老街', place:'當一日導遊',
+   story:'一對加拿大夫妻 Tom 和 Linda 請你帶他們逛三峽老街和祖師廟。',
+   role:'You are Linda, visiting Taiwan from Canada with your husband Tom. The learner is guiding you around Sanxia Old Street and Zushi Temple. Be a curious visitor: ask about the history, the buildings, the food and customs, and react with interest.',
+   goals:[['介紹老街或祖師廟的特色','described something special about the old street or Zushi Temple'],['推薦一個在地小吃並說明是什麼','recommended a local snack (like the croissant-shaped jinniujiao) and explained what it is'],['回答遊客的一個問題','answered one of the visitor\'s questions']]},
+  {id:'help', ch:'第二章 在地生活', em:'🗺️', scene:'station', prop:'', name:'台北車站幫迷路的遊客', place:'問路、搭捷運、找好吃的',
+   story:'在台北車站，一位來自英國的遊客 Oliver 拿著手機地圖，看起來很困擾。',
+   role:'You are Oliver, a tourist from the UK who is lost at Taipei Main Station. The learner offers help. Ask about getting to your hotel near Ximen by MRT, buying an EasyCard, and where to eat dinner.',
+   goals:[['主動問對方需不需要幫忙','offered to help'],['說明怎麼搭捷運或怎麼走','explained how to get there (MRT line, exit, walking)'],['推薦晚餐或一個值得去的地方','recommended a place for dinner or a place worth visiting']]},
+  {id:'guest', ch:'第三章 餐酒館駐唱', em:'🍷', scene:'bistro', prop:'guitar', name:'唱完下台跟客人聊', place:'信義區餐酒館，外國客人招手',
+   story:'你在信義區的餐酒館唱完第一段，一桌美國客人招手請你過去聊聊。',
+   role:'You are Jake, an American customer at a bistro in Xinyi, Taipei, with friends. The learner is the resident singer who just finished a set. You enjoyed it. Compliment a song, ask about their music journey, and request a song for the next set.',
+   goals:[['謝謝客人的稱讚','thanked the customer for the compliment'],['聊你的音樂經歷或剛才唱的歌','talked about their music experience or a song they just sang'],['答應或得體地婉拒客人的點歌','accepted the song request, or politely declined and offered another song']]},
+  {id:'lines', type:'script', ch:'第三章 餐酒館駐唱', em:'📜', scene:'stage', prop:'micstand', name:'念稿：駐唱必備台詞', place:'每晚都用得到的四句話',
+   story:'上台前先練熟駐唱歌手每晚都會說的台詞。看著提詞，大聲、有精神地念出來！',
+   lines:['Good evening, everyone! My name is {name}, and thank you so much for being here tonight.','This next song is one of my favorites. I hope you enjoy it as much as I do.','If you have any requests, just let me know. I\'ll do my best!','You\'ve been an amazing crowd. Thank you, and have a wonderful night!']},
+  {id:'stage', ch:'第三章 餐酒館駐唱', em:'🎤', scene:'stage', prop:'micstand', name:'台上主持：歌與歌之間', place:'讓整間餐廳嗨起來',
+   story:'今晚台下一半是外國客人，輪到你在兩首歌之間講幾句話。AI 會扮演台下觀眾的反應。',
+   role:'The learner is on stage at a restaurant full of foreign guests, talking between songs. You play the audience: one or two people react, cheer, call out a request or ask a short question. Keep each reaction short and lively and give them something to respond to.',
+   goals:[['跟觀眾打招呼、介紹自己','greeted the audience and introduced themselves'],['介紹下一首歌和它背後的故事','introduced the next song and the story or feeling behind it'],['帶動觀眾（一起唱、拍手、點歌）','got the audience involved (sing along, clap, make a request)']]},
+  {id:'mcgig', ch:'第四章 主持新秀', em:'📞', scene:'office', prop:'', name:'接洽主持案', place:'外商公司要找雙語主持人',
+   story:'一家外商公司的活動企劃 Emma 在找尾牙的雙語主持人，約你視訊談談。',
+   role:'You are Emma, an event planner at an international company in Taipei, looking for a bilingual (English and Mandarin) host for the company\'s year-end party of about 300 people. Talk business in a friendly, professional way: ask about their hosting experience, explain the rundown (opening, awards, lucky draw, performances), and discuss the date, rehearsal and fee.',
+   goals:[['介紹自己的主持或表演經驗','described their hosting or performing experience'],['問清楚活動流程或人數','asked about the rundown, the audience or the details of the event'],['談檔期、彩排或酬勞','discussed the date, rehearsal or fee']]},
+  {id:'mcopen', type:'script', ch:'第四章 主持新秀', em:'🎙️', scene:'event', prop:'mic', name:'念稿：尾牙開場', place:'三百人的外商尾牙，你是主持人',
+   story:'接到案子了！尾牙當天，三百位外商員工坐在台下。燈光暗下，換你上台開場。',
+   lines:['Good evening, ladies and gentlemen, and welcome to our year-end party!','My name is {name}, and I\'ll be your host for this wonderful evening.','Before we begin, please make sure your phones are on silent mode.','Now, let\'s give a big round of applause to our general manager!']},
+  {id:'audition', ch:'第五章 五星飯店', em:'💼', scene:'hotel', prop:'', name:'西餐廳試唱面試', place:'外籍經理要面談駐唱人選',
+   story:'一家五星級飯店的西餐廳在找駐唱歌手，法籍餐飲經理 Mr. Laurent 要跟你面談。',
+   role:'You are Mr. Laurent, the French food and beverage manager of a five-star hotel restaurant in Taipei, interviewing the learner for a resident singer job. Be polite and professional. Ask about their experience, repertoire and style, how they read a room, and their availability and fee.',
+   goals:[['介紹你的駐唱經歷','described their performing experience'],['說明擅長的曲風和曲目','explained their style and repertoire'],['談時段、檔期或酬勞','discussed schedule, availability or fee']]},
+  {id:'vip', ch:'第五章 五星飯店', em:'🥂', scene:'hotel', prop:'micstand', name:'VIP 客人的請求', place:'結婚紀念日的特別點歌',
+   story:'你在飯店西餐廳駐唱，一位重要的外國客人 Mr. Brooks 正在慶祝結婚三十週年。',
+   role:'You are Mr. Brooks, an important guest at a five-star hotel restaurant in Taipei, celebrating your 30th wedding anniversary with your wife. You call the resident singer over. Request a song they may not know, and be warm but a little particular.',
+   goals:[['禮貌地祝賀客人','congratulated the guests politely'],['不會唱的歌，得體地推薦替代曲','handled a song they could not sing by politely suggesting an alternative'],['說明為什麼這首歌適合這個場合','explained why the song they will sing suits the occasion']]},
+  {id:'wedplan', ch:'第五章 五星飯店', em:'💍', scene:'wedding', prop:'', name:'跟外籍新人討論婚禮主持', place:'英國新郎、台灣新娘',
+   story:'飯店推薦你主持一場婚禮：新郎 James 是英國人，新娘是台灣人。婚禮前，James 想先跟你聊聊。',
+   role:'You are James, a British groom marrying a Taiwanese bride at a hotel in Taipei next month. You are meeting the bilingual host. Talk about the atmosphere you want, the schedule (entrance, speeches, first dance, toast), your family from the UK who only speak English, and a funny story about how you two met.',
+   goals:[['恭喜新人、問他們怎麼認識的','congratulated the couple or asked how they met'],['問清楚婚禮流程或想要的氣氛','asked about the schedule or the atmosphere they want'],['確認名字念法或英國家人的需求','checked how to pronounce names, or what the English-speaking family needs']]},
+  {id:'wedscript', type:'script', ch:'第五章 五星飯店', em:'💐', scene:'wedding', prop:'mic', name:'念稿：婚禮主持', place:'新人進場、舉杯祝福',
+   story:'婚禮開始了！賓客一半說英文、一半說中文。輪到你用英文帶全場。',
+   lines:['Ladies and gentlemen, please rise as we welcome the bride and groom!','Tonight we celebrate love, family, and a brand new beginning.','Let\'s raise our glasses for a toast to the happy couple. Cheers!']},
+  {id:'openmic', ch:'第六章 國際舞台', em:'🌏', scene:'pub', prop:'guitar', name:'倫敦 Open Mic 之夜', place:'第一次在國外上台',
+   story:'你第一次出國表演！在倫敦一家酒吧的 Open Mic，要先跟主持人 Ruby 報名，再跟其他樂手交流。',
+   role:'You are Ruby, the host of an open mic night at a pub in London. Sign the learner up, chat with them about where they are from and what they will play, and later introduce them to other musicians. Use some natural British expressions.',
+   goals:[['跟主持人報名並說要唱什麼','signed up and said what they will perform'],['介紹自己從台灣來','introduced themselves as a singer from Taiwan'],['跟其他樂手聊天、交換聯絡方式','chatted with other musicians and exchanged contacts']]},
+  {id:'festival', type:'script', ch:'第六章 國際舞台', em:'🎆', scene:'festival', prop:'mic', name:'念稿：音樂節主持', place:'墨爾本戶外音樂節，台下幾千人',
+   story:'你被邀請擔任墨爾本音樂節的主持人。台下幾千人，大螢幕上是你的臉！',
+   lines:['Hello, Melbourne! Are you ready to have some fun tonight?','I\'ve come all the way from Taiwan, and I\'m so excited to be here with you.','Please make some noise for our next band!','Thank you all for coming. Get home safe, and see you next year!']},
+  {id:'interview', ch:'第六章 國際舞台', em:'📻', scene:'radio', prop:'headphones', name:'國外電台專訪', place:'巡演小有名氣，上節目聊音樂',
+   story:'你在國外巡演小有名氣，墨爾本的電台 DJ Max 邀請你上節目專訪。',
+   role:'You are Max, a radio DJ in Melbourne interviewing the learner, a singer and host from Taiwan on a small tour. Ask lively interview questions one at a time: how they started singing and hosting, their influences, Taiwan\'s music scene, life on tour, what\'s next.',
+   goals:[['說你怎麼開始唱歌或主持的','told how they started singing or hosting'],['介紹台灣的音樂或文化','introduced something about Taiwan\'s music or culture'],['跟聽眾說接下來的計畫','shared their plans or a message for the listeners']]}
+];
+const FREE = {id:'free', em:'💬', scene:'cafe', prop:'', name:'自由聊天', place:'想聊什麼就聊什麼', story:'跟外國朋友 Sam 隨意聊天：音樂、吃的、生活、週末去哪玩。',
+  role:'You are Sam, a friendly American living in Taipei who loves music and food. Chat casually with the learner like a good friend.', goals:[]};
+
+const TITLES = [
+  [0,    '🎒', '街頭新人',         '剛開始開口說英文'],
+  [150,  '🎸', '敢開口的街頭歌手',   '跟外國人打招呼、自我介紹'],
+  [400,  '☕', '日常會話玩家',       '用英文日常聊天'],
+  [800,  '🏮', '在地導覽達人',       '帶外國朋友逛台灣、幫人問路'],
+  [1300, '🍷', '餐酒館駐唱新秀',     '跟外國客人聊音樂、接點歌'],
+  [2000, '🎙️', '雙語主持新秀',       '接主持案、用英文念開場稿'],
+  [3000, '🥂', '五星飯店駐唱主持',   '應付飯店經理、VIP 和婚禮主持'],
+  [4300, '🌏', '國際舞台新星',       '到國外表演、主持、交朋友'],
+  [6000, '⭐', '世界巡演歌手兼主持人', '用英文接受訪問、巡迴演出和主持']
+];
+const SONG_TIERS = [
+  {name:'暖身：慢歌、字少', min:0, songs:['Let It Be','Yesterday','Count On Me','Perfect','Can\'t Help Falling in Love']},
+  {name:'駐唱必備：中速抒情', min:2, songs:['Someone Like You','All of Me','Just the Way You Are','A Thousand Years','Shallow']},
+  {name:'高手：快、連音多', min:4, songs:['Shape of You','Thinking Out Loud','Uptown Funk','Billie Jean','Bohemian Rhapsody']}
+];
+const LEVELS = {easy:'Use very simple, common words and short sentences (A2 level). Speak clearly.',
+                mid:'Use natural everyday English at about B1–B2 level, with common idioms now and then.',
+                hard:'Speak like a native speaker at normal pace, with natural idioms, slang and phrasal verbs (C1 level).'};
+
+// ---------- stage scenes: original SVG drawings; the performer's outfit levels up with the title ----------
+const SKIN = '#f0c6a2', HAIR = '#1d1a1f';
+function outfit(ti) { return ti >= 7 ? 5 : ti >= 6 ? 4 : ti >= 5 ? 3 : ti >= 4 ? 2 : ti >= 2 ? 1 : 0; }
+const OUTFITS = [
+  {top:'#6b7280', in:'#4b5563', pants:'#2b3445', name:'帽T'},
+  {top:'#3f63a6', in:'#f3f1ea', pants:'#22262f', name:'牛仔外套'},
+  {top:'#26232b', in:'#c0392b', pants:'#1a1a1f', name:'皮衣'},
+  {top:'#6a4aa8', in:'#16141c', pants:'#16141c', name:'絲絨西裝外套'},
+  {top:'#efe8d6', in:'#c9a24a', pants:'#efe8d6', name:'白色西裝'},
+  {top:'#d8a73c', in:'#1b1720', pants:'#1b1720', name:'亮片舞台裝'}
+];
+function performer(ti, prop, x) {
+  const o = OUTFITS[outfit(ti)], y = 174;
+  let p = '';
+  if (prop === 'micstand') p = `<line x1="26" y1="-2" x2="26" y2="-92" stroke="#bbb" stroke-width="2.5"/><line x1="14" y1="-2" x2="38" y2="-2" stroke="#bbb" stroke-width="3"/><rect x="19" y="-104" width="7" height="14" rx="3" fill="#333" transform="rotate(-30 22 -97)"/>`;
+  const arms = prop === 'guitar'
+    ? `<path d="M-19 -84 Q-26 -66 -14 -56" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q24 -70 10 -62" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/>`
+    : prop === 'mic'
+    ? `<path d="M-19 -84 Q-26 -64 -22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q30 -92 20 -100" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="19" cy="-101" r="4" fill="${SKIN}"/><rect x="14" y="-116" width="7" height="16" rx="3" fill="#2a2a2a" transform="rotate(-20 17 -108)"/><circle cx="13" cy="-116" r="5" fill="#555"/>`
+    : prop === 'micstand'
+    ? `<path d="M-19 -84 Q-26 -64 -22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q28 -90 22 -96" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/>`
+    : `<path d="M-19 -84 Q-26 -64 -22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M19 -84 Q26 -64 22 -46" stroke="${o.top}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+  const guitar = prop === 'guitar' ? `<g transform="rotate(-28 0 -58)"><rect x="-4" y="-112" width="7" height="52" rx="2" fill="#5a3a1c"/><ellipse cx="0" cy="-48" rx="17" ry="20" fill="#c9792e"/><ellipse cx="0" cy="-60" rx="12" ry="12" fill="#c9792e"/><circle cx="0" cy="-50" r="5" fill="#3a2410"/></g>` : '';
+  const phones = prop === 'headphones' ? `<path d="M-15 -104 Q0 -126 15 -104" stroke="#222" stroke-width="4" fill="none"/><rect x="-18" y="-108" width="6" height="11" rx="3" fill="#222"/><rect x="12" y="-108" width="6" height="11" rx="3" fill="#222"/>` : '';
+  const sparkle = outfit(ti) === 5 ? `<g fill="#fff6c8" class="spk"><circle cx="-10" cy="-74" r="1.6"/><circle cx="8" cy="-66" r="1.6"/><circle cx="-4" cy="-52" r="1.4"/><circle cx="12" cy="-82" r="1.3"/></g>` : '';
+  const tie = outfit(ti) >= 3 ? `<path d="M0 -86 L-3 -72 L0 -64 L3 -72Z" fill="${outfit(ti) === 4 ? '#7a1f2b' : '#d8a73c'}"/>` : '';
+  const hood = outfit(ti) === 0 ? `<path d="M-14 -90 Q0 -80 14 -90" stroke="#4b5563" stroke-width="5" fill="none"/>` : '';
+  return `<g class="pf" transform="translate(${x} ${y})">${p}
+    <rect x="-13" y="-42" width="11" height="40" rx="3" fill="${o.pants}"/><rect x="2" y="-42" width="11" height="40" rx="3" fill="${o.pants}"/>
+    <rect x="-15" y="-5" width="14" height="6" rx="3" fill="#111"/><rect x="1" y="-5" width="14" height="6" rx="3" fill="#111"/>
+    <path d="M-21 -88 Q0 -96 21 -88 L18 -40 L-18 -40Z" fill="${o.top}"/>
+    <path d="M-7 -90 L0 -66 L7 -90Z" fill="${o.in}"/>${tie}${hood}${sparkle}
+    ${arms}
+    <rect x="-4" y="-98" width="8" height="8" fill="${SKIN}"/>
+    <circle cx="0" cy="-108" r="13" fill="${SKIN}"/>
+    <path d="M-13 -110 Q-12 -126 2 -124 Q15 -123 13 -108 Q8 -116 -2 -114 Q-9 -114 -13 -106Z" fill="${HAIR}"/>
+    <circle cx="-4" cy="-107" r="1.4" fill="#222"/><circle cx="5" cy="-107" r="1.4" fill="#222"/>
+    <path d="M-3 -101 Q1 -98 5 -101" stroke="#8a4b3a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    ${guitar}${phones}</g>`;
+}
+function person(x, top, hair, skin, s) {
+  return `<g transform="translate(${x} 174) scale(${s || 1})"><rect x="-11" y="-40" width="9" height="38" rx="3" fill="#2a2630"/><rect x="2" y="-40" width="9" height="38" rx="3" fill="#2a2630"/>
+    <path d="M-18 -84 Q0 -92 18 -84 L15 -38 L-15 -38Z" fill="${top}"/><path d="M-17 -82 Q-23 -62 -18 -46" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M17 -82 Q23 -62 18 -46" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="0" cy="-102" r="12" fill="${skin}"/><path d="M-12 -104 Q-10 -118 1 -116 Q13 -116 12 -102 Q6 -110 -4 -108 Q-9 -108 -12 -100Z" fill="${hair}"/>
+    <circle cx="-4" cy="-101" r="1.3" fill="#222"/><circle cx="4" cy="-101" r="1.3" fill="#222"/></g>`;
+}
+function crowd(color, n, y0) {
+  let s = '';
+  for (let i = 0; i < n; i++) { const x = 6 + i * (400 / n) + (i % 2) * 8, y = y0 + (i % 3) * 5; s += `<circle cx="${x}" cy="${y}" r="11" fill="${color}"/><rect x="${x - 15}" y="${y + 8}" width="30" height="30" rx="12" fill="${color}"/>`; }
+  return `<g class="pt">${s}</g>`;
+}
+const SPOT = '<polygon class="spot" points="100,0 140,0 175,180 60,180" fill="url(#sg)"/>';
+const DEFS = '<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffd37a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient></defs>';
+const BG = {
+  street: () => `<rect width="400" height="180" fill="#151a3a"/><circle cx="340" cy="28" r="12" fill="#f4eecf" opacity=".85"/>
+    <rect x="0" y="40" width="70" height="140" fill="#22274d"/><rect x="72" y="60" width="60" height="120" fill="#1c2145"/><rect x="250" y="30" width="80" height="150" fill="#232a52"/><rect x="332" y="70" width="68" height="110" fill="#1c2145"/>
+    ${[[10,55],[30,55],[10,80],[30,80],[84,74],[104,74],[262,44],[290,44],[262,70],[290,70],[345,84],[370,84]].map(([a,b])=>`<rect x="${a}" y="${b}" width="12" height="14" fill="#ffd36e" opacity=".75"/>`).join('')}
+    <rect x="160" y="30" width="78" height="22" rx="4" fill="none" stroke="#ff4fa3" stroke-width="3" class="neon"/><text x="199" y="46" fill="#ff7fc0" font-size="13" text-anchor="middle" font-weight="700">LIVE</text>
+    <rect x="14" y="104" width="44" height="14" rx="3" fill="none" stroke="#33e1ff" stroke-width="2.5" class="neon"/>
+    <rect x="0" y="160" width="400" height="20" fill="#2a2d3e"/><ellipse cx="120" cy="170" rx="44" ry="6" fill="#000" opacity=".35"/><rect x="150" y="156" width="26" height="14" rx="2" fill="#6b4a2a"/>`,
+  cafe: () => `<rect width="400" height="180" fill="#4a3324"/><rect x="0" y="0" width="400" height="18" fill="#3a271b"/>
+    <rect x="200" y="30" width="170" height="90" rx="6" fill="#9fc3d8"/><rect x="200" y="30" width="170" height="90" rx="6" fill="none" stroke="#2c1c12" stroke-width="6"/><line x1="285" y1="30" x2="285" y2="120" stroke="#2c1c12" stroke-width="5"/>
+    <rect x="215" y="80" width="30" height="40" fill="#7d9db3"/><rect x="250" y="66" width="26" height="54" fill="#6d8ca3"/><rect x="300" y="74" width="40" height="46" fill="#7d9db3"/>
+    ${[60,130].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="34" stroke="#222" stroke-width="2"/><path d="M${x-12} 44 L${x+12} 44 L${x+6} 34 L${x-6} 34Z" fill="#e2a33a"/><circle cx="${x}" cy="48" r="16" fill="url(#glow)"/>`).join('')}
+    <rect x="0" y="150" width="400" height="30" fill="#2f2017"/><rect x="230" y="128" width="90" height="8" rx="3" fill="#6b4529"/><rect x="270" y="136" width="8" height="30" fill="#4a2f1c"/><rect x="250" y="116" width="12" height="12" rx="2" fill="#f4efe6"/>`,
+  oldstreet: () => `<rect width="400" height="180" fill="#f2c9a0"/><rect width="400" height="60" fill="#9ec7e6"/>
+    ${[0,100,200,300].map(x=>`<rect x="${x}" y="40" width="100" height="125" fill="#b5523b"/><path d="M${x+22} 165 L${x+22} 100 Q${x+50} 72 ${x+78} 100 L${x+78} 165Z" fill="#5a2a1f"/><rect x="${x+10}" y="48" width="80" height="16" fill="#9b4330"/><path d="M${x} 40 L${x+50} 26 L${x+100} 40Z" fill="#7d3426"/>`).join('')}
+    ${[40,120,200,280,360].map(x=>`<line x1="${x}" y1="64" x2="${x}" y2="74" stroke="#333"/><ellipse cx="${x}" cy="82" rx="9" ry="11" fill="#e0322b"/><rect x="${x-5}" y="70" width="10" height="3" fill="#f2c94c"/>`).join('')}
+    <rect x="0" y="165" width="400" height="15" fill="#9a8a78"/>`,
+  station: () => `<rect width="400" height="180" fill="#dfe5ea"/>${Array.from({length:10},(_,i)=>`<line x1="${i*40}" y1="0" x2="${i*40}" y2="160" stroke="#cfd6dc"/>`).join('')}
+    <rect x="0" y="22" width="400" height="26" fill="#2b3a4a"/><text x="20" y="40" fill="#fff" font-size="13" font-weight="700">Taipei Main Station 台北車站</text>
+    <rect x="300" y="27" width="16" height="16" rx="8" fill="#e3002c"/><rect x="320" y="27" width="16" height="16" rx="8" fill="#0070bd"/><rect x="340" y="27" width="16" height="16" rx="8" fill="#008659"/>
+    <rect x="212" y="64" width="72" height="56" rx="4" fill="#fff" stroke="#9aa6b2"/>${[0,1,2].map(i=>`<line x1="220" y1="${78+i*14}" x2="276" y2="${74+i*16}" stroke="${['#e3002c','#0070bd','#008659'][i]}" stroke-width="3"/>`).join('')}
+    <rect x="0" y="160" width="400" height="20" fill="#a9b3bc"/>`,
+  bistro: () => `<rect width="400" height="180" fill="#2a1a1f"/><rect x="230" y="40" width="170" height="80" fill="#3b2328"/>
+    ${[52,72,92].map(y=>`<rect x="236" y="${y}" width="158" height="3" fill="#5b3a2c"/>`).join('')}${[244,260,276,300,318,340,360,378].map((x,i)=>`<rect x="${x}" y="${[40,60,80][i%3]}" width="7" height="12" rx="2" fill="${['#6fbf73','#c76b4a','#d9c46b'][i%3]}" opacity=".85"/>`).join('')}
+    <path d="M0 18 Q100 40 200 18 T400 18" stroke="#553" fill="none"/>${Array.from({length:14},(_,i)=>{const x=i*30+10,y=18+Math.sin(i/1.3)*9+10;return `<circle cx="${x}" cy="${y}" r="3.5" fill="#ffd37a" class="bulb"/>`;}).join('')}
+    <rect x="40" y="150" width="160" height="12" fill="#4a2c22"/><rect x="0" y="162" width="400" height="18" fill="#1d1215"/><rect x="250" y="128" width="70" height="6" rx="2" fill="#5b3a2c"/><rect x="282" y="134" width="6" height="30" fill="#3b2328"/>`,
+  stage: () => `<rect width="400" height="180" fill="#120d1e"/><rect x="0" y="0" width="400" height="14" fill="#2a1f3d"/>
+    <path d="M0 0 L46 0 Q34 90 50 140 L0 140Z" fill="#6b1f2e"/><path d="M400 0 L354 0 Q366 90 350 140 L400 140Z" fill="#6b1f2e"/>
+    ${[90,200,310].map(x=>`<circle cx="${x}" cy="10" r="6" fill="#ffe7a3"/>`).join('')}<polygon points="190,10 210,10 300,140 230,140" fill="#b48cff" opacity=".12"/><polygon points="300,10 320,10 330,140 260,140" fill="#ff8fb3" opacity=".10"/>
+    <rect x="0" y="140" width="400" height="40" fill="#2b2238"/><rect x="0" y="138" width="400" height="4" fill="#4a3d63"/>`,
+  office: () => `<rect width="400" height="180" fill="#e9eef2"/><rect x="0" y="0" width="400" height="12" fill="#cdd6de"/>
+    <rect x="210" y="28" width="160" height="96" rx="8" fill="#22303c"/><rect x="216" y="34" width="148" height="84" rx="4" fill="#9fb7c9"/>
+    <circle cx="290" cy="66" r="14" fill="#e8b996"/><path d="M276 64 Q278 46 292 48 Q306 48 304 66 Q298 56 290 56 Q282 56 276 66Z" fill="#a0522d"/><path d="M268 118 Q290 86 312 118Z" fill="#2f5d8a"/>
+    <rect x="226" y="40" width="40" height="8" rx="2" fill="#e3002c" opacity=".7"/><rect x="0" y="150" width="400" height="30" fill="#b9c4cd"/><rect x="200" y="124" width="180" height="8" fill="#5c6b78"/>`,
+  event: () => `<rect width="400" height="180" fill="#0e1430"/><rect x="40" y="16" width="320" height="70" rx="6" fill="#1b2a6b"/><rect x="40" y="16" width="320" height="70" rx="6" fill="none" stroke="#d8a73c" stroke-width="2"/>
+    <text x="200" y="48" fill="#ffd37a" font-size="20" text-anchor="middle" font-weight="800" letter-spacing="2">YEAR-END PARTY</text><text x="200" y="70" fill="#c9d3ff" font-size="11" text-anchor="middle">2027 · Thank you for a great year</text>
+    ${[20,380].map(x=>`<circle cx="${x}" cy="40" r="10" fill="#e0322b"/><rect x="${x-1}" y="50" width="2" height="40" fill="#999"/>`).join('')}
+    <rect x="0" y="126" width="400" height="54" fill="#1a1440"/><rect x="250" y="110" width="40" height="40" fill="#5a3c22"/><rect x="246" y="106" width="48" height="8" fill="#7a5230"/>`,
+  hotel: () => `<rect width="400" height="180" fill="#2b2420"/><rect x="0" y="0" width="400" height="180" fill="url(#glow)" opacity=".25"/>
+    ${[20,370].map(x=>`<rect x="${x}" y="0" width="14" height="160" fill="#b8954a"/>`).join('')}
+    <g transform="translate(200 10)"><line x1="0" y1="0" x2="0" y2="14" stroke="#d8b25e"/><path d="M-40 24 Q0 50 40 24" stroke="#d8b25e" stroke-width="2" fill="none"/>${[-36,-18,0,18,36].map(x=>`<circle cx="${x}" cy="${30+Math.abs(x)/-6+6}" r="3" fill="#fff1c1"/>`).join('')}<circle cx="0" cy="22" r="40" fill="url(#glow)" opacity=".5"/></g>
+    <path d="M250 130 Q250 100 290 100 L330 100 Q350 104 348 130Z" fill="#111"/><rect x="250" y="130" width="98" height="8" fill="#111"/><rect x="262" y="138" width="4" height="26" fill="#111"/><rect x="332" y="138" width="4" height="26" fill="#111"/>
+    <rect x="0" y="162" width="400" height="18" fill="#3e2f26"/><rect x="40" y="140" width="40" height="24" rx="3" fill="#f3eee4"/>`,
+  wedding: () => `<rect width="400" height="180" fill="#fbeff1"/><path d="M210 170 L210 70 Q290 0 370 70 L370 170" stroke="#e8b4c0" stroke-width="10" fill="none"/>
+    ${Array.from({length:12},(_,i)=>{const a=Math.PI*(i/11);const x=290-80*Math.cos(a),y=70-62*Math.sin(a)+ (i===0||i===11?0:0);return `<circle cx="${x}" cy="${y}" r="7" fill="${['#f6a5b8','#fff','#f9d1a5'][i%3]}"/>`;}).join('')}
+    ${Array.from({length:16},(_,i)=>`<circle cx="${i*26+8}" cy="${12+(i%2)*6}" r="2.5" fill="#ffd37a"/>`).join('')}
+    <rect x="0" y="162" width="400" height="18" fill="#e7cfd4"/>`,
+  pub: () => `<rect width="400" height="180" fill="#5a2e22"/>${Array.from({length:9},(_,r)=>Array.from({length:10},(_,c)=>`<rect x="${c*42+(r%2)*21-10}" y="${r*20}" width="40" height="18" fill="#6b382a"/>`).join('')).join('')}
+    <rect x="190" y="28" width="104" height="70" rx="4" fill="#1f2a22" stroke="#6b4a2a" stroke-width="5"/><text x="242" y="56" fill="#f4f1ea" font-size="15" text-anchor="middle" font-weight="700">OPEN MIC</text><text x="242" y="78" fill="#f5b03c" font-size="12" text-anchor="middle">tonight 8pm</text>
+    <path d="M0 10 L400 10" stroke="#333"/>${Array.from({length:13},(_,i)=>`<path d="M${i*32} 10 l14 0 l-7 14Z" fill="${['#c0392b','#f4f1ea','#2c5aa0'][i%3]}"/>`).join('')}
+    <rect x="0" y="160" width="400" height="20" fill="#2a1712"/>`,
+  festival: () => `<rect width="400" height="180" fill="#1b1036"/><rect width="400" height="70" fill="#3a1f5c"/>
+    <rect x="30" y="8" width="340" height="8" fill="#555"/><rect x="30" y="8" width="8" height="140" fill="#555"/><rect x="362" y="8" width="8" height="140" fill="#555"/>
+    <rect x="250" y="26" width="100" height="62" rx="3" fill="#0b0b12" stroke="#666"/><circle cx="300" cy="57" r="18" fill="${SKIN}" opacity=".8"/>
+    ${[70,140,210].map((x,i)=>`<polygon points="${x},16 ${x+10},16 ${x+40+i*20},150 ${x-30},150" fill="${['#ff6ec7','#5ee0ff','#ffd36e'][i]}" opacity=".14"/>`).join('')}
+    <rect x="0" y="140" width="400" height="40" fill="#120a24"/>`,
+  radio: () => `<rect width="400" height="180" fill="#2a2d36"/>${Array.from({length:6},(_,r)=>Array.from({length:8},(_,c)=>`<rect x="${c*52+4}" y="${r*26+4}" width="46" height="22" rx="3" fill="#353947"/>`).join('')).join('')}
+    <rect x="260" y="18" width="90" height="30" rx="5" fill="#3a0d12" stroke="#ff4f5e" stroke-width="2" class="neon"/><text x="305" y="39" fill="#ff4f5e" font-size="16" text-anchor="middle" font-weight="800">ON AIR</text>
+    <rect x="160" y="130" width="240" height="14" fill="#555b6e"/><rect x="250" y="112" width="80" height="20" rx="3" fill="#1d1f26"/>${[256,270,284,298,312].map(x=>`<rect x="${x}" y="116" width="6" height="12" fill="#7d8bff"/>`).join('')}
+    <rect x="0" y="160" width="400" height="20" fill="#1d1f26"/>`
+};
+const PARTNER = {
+  street: () => person(300, '#3d8f6a', '#c8a26a', '#f3d3b5'), cafe: () => person(300, '#c0392b', '#7a4a22', '#f3d3b5'),
+  oldstreet: () => person(290, '#2f6db3', '#d9c08a', '#f6dcc4') + person(330, '#7f8c3a', '#5a4632', '#f3d3b5', .95),
+  station: () => person(150, '#556070', '#c46d3b', '#f6dcc4'), bistro: () => person(300, '#25415f', '#4a3424', '#e9c3a0'),
+  stage: () => crowd('#05030a', 12, 158), office: () => '', event: () => crowd('#070a1d', 12, 160),
+  hotel: () => person(310, '#1f2433', '#cfcfcf', '#f3d3b5'), wedding: () => person(300, '#22262e', '#b5793d', '#f6dcc4'),
+  pub: () => person(345, '#3b6e46', '#b83a2a', '#f6dcc4'), festival: () => crowd('#06030f', 13, 156), radio: () => person(320, '#3b3f8f', '#2b2b2b', '#c98e6a')
+};
+const CROWD = new Set(['stage', 'event', 'festival']);
+function sceneSVG(kind, prop, cls) {
+  const k = BG[kind] ? kind : 'stage';
+  const px = kind === 'station' ? 290 : kind === 'office' ? 110 : 120;
+  return `<svg class="scene ${cls || ''}" viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${DEFS}${BG[k]()}${SPOT.replace('100,0 140,0 175,180 60,180', `${px - 20},0 ${px + 20},0 ${px + 55},180 ${px - 60},180`)}${CROWD.has(k) ? '' : PARTNER[k]()}${performer(titleIdx(G.fans), prop, px)}${CROWD.has(k) ? PARTNER[k]() : ''}</svg>`;
+}
+// ---------- saved state ----------
+const P = {name:'CD', level:'mid', tips:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
+try { Object.assign(P, JSON.parse(localStorage.getItem('eng-set') || '{}')); } catch (e) {}
+const saveSet = () => { try { localStorage.setItem('eng-set', JSON.stringify(P)); } catch (e) {} };
+const G = {fans:0, stars:{}, cards:[], streak:0, last:'', songs:{}, turns:0};
+try { Object.assign(G, JSON.parse(localStorage.getItem('eng-game') || '{}')); } catch (e) {}
+const saveG = () => { try { localStorage.setItem('eng-game', JSON.stringify(G)); } catch (e) {} };
+
+// The Gemini key comes once from the link (#g=…) or the settings field and stays in this browser; it is not in the repository.
+const GEM = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
+let GKEY = '';
+try {
+  const mg = location.hash.match(/[#&]g=([A-Za-z0-9._-]+)/);
+  if (mg) { localStorage.setItem('xlate-gkey', mg[1]); history.replaceState(null, '', location.pathname + location.search); }
+  GKEY = localStorage.getItem('xlate-gkey') || '';
+} catch (e) {}
+
+const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+const hasVoice = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+
+let view = 'home', tab = 'road';
+let chat = null, seq = 0, busy = false, speakingId = null, toastT, wake = null, unlocked = false;
+let sing = null;                 // {song, lyrics, result, prevMonsters}
+try { chat = JSON.parse(localStorage.getItem('eng-chat') || 'null'); } catch (e) {}
+if (chat && (!chat.msgs || !mission(chat.mid))) chat = null;
+if (chat) { chat.msgs = chat.msgs.filter(m => !m.wait); seq = chat.msgs.reduce((a, m) => Math.max(a, m.id || 0), 0); }
+const saveChat = () => { try { if (chat) localStorage.setItem('eng-chat', JSON.stringify(chat)); else localStorage.removeItem('eng-chat'); } catch (e) {} };
+
+function mission(id) { return id === 'free' ? FREE : MISSIONS.find(m => m.id === id); }
+function titleIdx(f) { let i = 0; TITLES.forEach((t, k) => { if (f >= t[0]) i = k; }); return i; }
+function unlockedIdx() { let i = 0; while (i < MISSIONS.length - 1 && (G.stars[MISSIONS[i].id] || 0) >= 1) i++; return i; }
+function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function touchDay() {
+  const t = today();
+  if (G.last === t) return;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const ys = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
+  G.streak = G.last === ys ? (G.streak || 0) + 1 : 1;
+  G.last = t;
+  if (G.streak > 1) setTimeout(() => toast(`🔥 連續 ${G.streak} 天練習！`), 1600);
+}
+function addFans(n, label) {
+  if (!n) return;
+  const before = titleIdx(G.fans);
+  G.fans += n;
+  saveG();
+  pop('+' + n + ' 粉絲' + (label ? ' ' + label : ''));
+  renderPill();
+  const after = titleIdx(G.fans);
+  if (after > before) setTimeout(() => levelUp(after), 1500);
+}
+function addCard(en, zh) {
+  en = String(en || '').trim();
+  if (!en || en.length > 160) return false;
+  const k = en.toLowerCase().replace(/[^a-z' ]/g, '').trim();
+  if (G.cards.some(c => c.en.toLowerCase().replace(/[^a-z' ]/g, '').trim() === k)) return false;
+  G.cards.unshift({en, zh: String(zh || '').trim()});
+  if (G.cards.length > 400) G.cards.length = 400;
+  saveG();
+  return true;
+}
+function toast(msg, ms) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.hidden = true; }, ms || 3200);
+}
+function pop(text) {
+  const d = document.createElement('div');
+  d.className = 'pop'; d.textContent = text;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1500);
+  try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+}
+function renderPill() { $('fanPill').textContent = '⭐ ' + G.fans.toLocaleString(); }
+let pendingLv = null, keepAct = null;
+function levelUp(i) {
+  if (!$('sumSheet').hidden) { pendingLv = i; return; }
+  keepAct = null;
+  const t = TITLES[i];
+  $('sumTitle').textContent = '升級了！';
+  $('sumBody').innerHTML = `<div class="lvup"><div style="font-size:48px">${t[1]}</div>你現在是<b>${esc(t[2])}</b>已經可以：${esc(t[3])}</div>` +
+    (SONG_TIERS.some(s => s.min === i) ? '<p class="note" style="text-align:center">🎶 唱歌關解鎖新的難度了！</p>' : '');
+  $('keepBtn').textContent = '太好了'; $('mapBtn').hidden = true;
+  $('sumSheet').hidden = false;
+}
+
+// ---------- home ----------
+function setHead(title, sub, back) {
+  $('title').innerHTML = esc(title) + (sub ? `<small>${esc(sub)}</small>` : '');
+  $('back').hidden = !back;
+  renderPill();
+}
+function renderHome() {
+  view = 'home';
+  stopAll();
+  $('foot').hidden = true; $('goals').hidden = true; $('stageBox').hidden = true;
+  setHead('駐唱歌手英語之路', '從街頭唱到世界巡演', false);
+  const ti = titleIdx(G.fans), t = TITLES[ti], nx = TITLES[ti + 1];
+  const pct = nx ? Math.round((G.fans - t[0]) / (nx[0] - t[0]) * 100) : 100;
+  const starsTot = Object.values(G.stars).reduce((a, b) => a + b, 0);
+  let h = '';
+  if (!GKEY) h += '<div class="warn">還沒有 AI 金鑰：請用家人傳來的完整連結開一次，或按右上角「⋯」貼上 Gemini 金鑰。</div>';
+  if (!canRec) h += '<div class="warn">這個瀏覽器不能錄音，只能打字。Android 請用 Chrome、iPhone 請用 Safari。</div>';
+  const nm = MISSIONS[unlockedIdx()];
+  h += `<div class="hero">${sceneSVG(nm.scene, nm.prop || 'micstand', 'me')}<div class="t"><div class="av">${t[1]}</div><div><div class="lv">LV ${ti + 1}</div><div class="nm">${esc(t[2])}</div></div></div>` +
+    `<div class="can">已經可以：<b>${esc(t[3])}</b></div>` +
+    `<div class="bar"><i style="width:${pct}%"></i></div>` +
+    `<div class="nx">${nx ? `再 ${nx[0] - G.fans} 粉絲升級：${nx[1]} ${esc(nx[2])}` : '已經是最高等級了！'}</div>` +
+    `<div class="stats"><div><b>🔥 ${G.streak || 0}</b>連續天數</div><div><b>★ ${starsTot}</b>星星</div><div><b>🃏 ${G.cards.length}</b>句卡</div></div></div>`;
+  h += `<div class="tabs" role="tablist">${[['road', '🎤 闖關'], ['sing', '🎶 唱歌關'], ['cards', '🃏 句卡']].map(([k, n]) =>
+    `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${n}</button>`).join('')}</div><div id="tabBody"></div>`;
+  $('main').innerHTML = h;
+  $('main').scrollTop = 0;
+  $('main').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderHome(); });
+  if (tab === 'road') renderRoad(); else if (tab === 'sing') renderSongs(); else renderCards();
+}
+function renderRoad() {
+  const u = unlockedIdx();
+  let h = '', ch = '';
+  if (chat) { const m = mission(chat.mid); h += `<button class="node next" data-resume><span class="em">${m.em}</span><span class="tx"><b>繼續：${esc(m.name)}</b><small>回到剛才的對話</small></span></button>`; }
+  MISSIONS.forEach((m, i) => {
+    if (m.ch !== ch) { ch = m.ch; h += `<div class="sect">${esc(ch)}</div>`; }
+    const s = G.stars[m.id] || 0, lock = i > u;
+    h += `<button class="node${lock ? ' lock' : ''}${i === u && !s ? ' next' : ''}" data-m="${m.id}" ${lock ? 'aria-disabled="true"' : ''}>` +
+      `<span class="em">${lock ? '🔒' : m.em}</span><span class="tx"><b>${esc(m.name)}${m.type === 'script' && !lock ? '<span class="tag">念稿</span>' : ''}</b><small>${lock ? '過了上一關就解鎖' : esc(m.place)}</small></span>` +
+      `<span class="st">${lock ? '' : '★'.repeat(s) + '<span style="opacity:.3">' + '★'.repeat(3 - s) + '</span>'}</span></button>`;
+  });
+  h += `<div class="sect">隨時都能玩</div><button class="node" data-m="free"><span class="em">${FREE.em}</span><span class="tx"><b>${FREE.name}</b><small>${FREE.place}，也會加粉絲</small></span></button>`;
+  h += '<p class="note">玩法：按麥克風用英文說，對方會用語音回你。完成三個小任務拿三顆星，拿到一顆星就解鎖下一關。說英文就賺粉絲，連續講英文有 Combo 加成。想不出來可以先講中文，或按「提示」。「念稿」關是主持台詞，一句一句念、一句一句打分。等級越高，你的舞台裝越帥。</p>';
+  $('tabBody').innerHTML = h;
+  $('tabBody').querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    if (b.getAttribute('aria-disabled')) { toast('先在上一關拿到一顆星'); return; }
+    startMission(b.dataset.m);
+  });
+  const r = $('tabBody').querySelector('[data-resume]');
+  if (r) r.onclick = () => { unlock(); renderChat(); };
+}
+function renderCards() {
+  if (!G.cards.length) { $('tabBody').innerHTML = '<p class="note">還沒有句卡。聊天時 AI 教你的更自然說法、結算時的好用句子，都會收進來。</p>'; return; }
+  $('tabBody').innerHTML = `<p class="note">收集了 ${G.cards.length} 張句卡。按喇叭聽發音，跟著唸。</p>` + G.cards.map((c, k) =>
+    `<div class="card"><div><b>${esc(c.en)}</b><small>${esc(c.zh)}</small></div><button class="tb" data-c="${k}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('');
+  $('tabBody').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { unlock(); devSpeak(G.cards[+b.dataset.c].en, +P.rate); });
+}
+
+// ---------- mission chat ----------
+function startMission(id) {
+  if (!GKEY) { openSettings(); toast('先貼上 Gemini 金鑰'); return; }
+  unlock(); stopAll();
+  const m = mission(id);
+  if (m.type === 'script') { startScript(m); return; }
+  chat = {mid: id, level: P.level, msgs: [], done: m.goals.map(() => false), earned: 0, combo: 0, turns: 0, settled: false};
+  saveChat();
+  renderChat();
+  aiOpen();
+}
+function renderChat() {
+  view = 'chat';
+  const m = mission(chat.mid);
+  $('foot').hidden = false;
+  $('stageBox').hidden = false;
+  $('stageBox').innerHTML = sceneSVG(m.scene, m.prop);
+  setHead(m.em + ' ' + m.name, m.id === 'free' ? '自由聊天' : '完成三個任務拿三顆星', true);
+  renderGoals();
+  const mm = $('main');
+  mm.innerHTML = `<div class="story">🎬 ${esc(m.story)}</div>` + chat.msgs.map(msgHtml).join('') + (allDone() ? winHtml() : '');
+  mm.scrollTop = mm.scrollHeight;
+  renderStatus();
+}
+function allDone() { return chat.done.length && chat.done.every(Boolean); }
+function winHtml() { return '<div class="win" id="winBox">🎉 三個任務都完成了！可以繼續聊，或按「結算」領獎勵</div>'; }
+function renderGoals() {
+  const m = mission(chat.mid);
+  if (!m.goals.length) { $('goals').hidden = true; return; }
+  $('goals').hidden = false;
+  $('goals').innerHTML = m.goals.map((g, i) => `<div class="goal${chat.done[i] ? ' ok' : ''}">${chat.done[i] ? '✅' : '⬜'} <span>${esc(g[0])}</span></div>`).join('');
+  $('endBtn').classList.toggle('glow', allDone());
+}
+function msgHtml(x) {
+  if (x.wait) return `<div class="msg ${x.who}" data-id="${x.id}"><div class="bub"><span class="dots"><i></i><i></i><i></i></span></div></div>`;
+  if (x.who === 'ai') {
+    const z = x.zh && (P.zh || x.showZh);
+    return `<div class="msg ai" data-id="${x.id}"><div class="bub">${esc(x.text)}${z ? `<div class="zh">${esc(x.zh)}</div>` : ''}</div>` +
+      `<div class="tools"><button class="tb${speakingId === x.id ? ' on' : ''}" data-say="${x.id}"><svg class="ic"><use href="#i-spk"/></svg>再聽</button>` +
+      `<button class="tb" data-slow="${x.id}">慢速</button>` +
+      (x.zh && !P.zh ? `<button class="tb" data-zh="${x.id}">${x.showZh ? '收起中文' : '中文'}</button>` : '') + '</div></div>';
+  }
+  let tip = '';
+  if (P.tips && x.better) tip = `<div class="tip"><div class="bt">💡 ${esc(x.better)}<button data-sayt="${x.id}" aria-label="念出來"><svg class="ic" style="width:16px;height:16px"><use href="#i-spk"/></svg></button></div>${x.note ? `<div>${esc(x.note)}</div>` : ''}</div>`;
+  else if (P.tips && x.ok) tip = `<div class="tip">👍 ${esc(x.ok)}</div>`;
+  return `<div class="msg me" data-id="${x.id}"><div class="bub">${esc(x.text)}</div>${tip}${x.gain ? `<div class="gain">${esc(x.gain)}</div>` : ''}</div>`;
+}
+function addMsg(o) { o.id = ++seq; chat.msgs.push(o); if (!o.wait) saveChat(); return o; }
+function updMsg(x) {
+  if (view !== 'chat') return;
+  const el = document.querySelector(`.msg[data-id="${x.id}"]`);
+  const html = msgHtml(x), mm = $('main');
+  const atEnd = mm.scrollHeight - mm.scrollTop - mm.clientHeight < 80;
+  if (el) el.outerHTML = html;
+  else { const w = $('winBox'); if (w) w.insertAdjacentHTML('beforebegin', html); else mm.insertAdjacentHTML('beforeend', html); }
+  if (atEnd || !el) mm.scrollTop = mm.scrollHeight;
+}
+function dropMsg(x) {
+  chat.msgs = chat.msgs.filter(y => y !== x);
+  const el = document.querySelector(`.msg[data-id="${x.id}"]`);
+  if (el) el.remove();
+}
+$('main').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !chat || view !== 'chat') return;
+  const find = id => chat.msgs.find(x => x.id === +id);
+  if (b.dataset.say) { const x = find(b.dataset.say); if (x) sayNow(x, x.text, +P.rate); }
+  else if (b.dataset.slow) { const x = find(b.dataset.slow); if (x) sayNow(x, x.text, 0.72); }
+  else if (b.dataset.sayt) { const x = find(b.dataset.sayt); if (x) sayNow(x, x.better, +P.rate); }
+  else if (b.dataset.zh) { const x = find(b.dataset.zh); if (x) { x.showZh = !x.showZh; updMsg(x); } }
+});
+function renderStatus() {
+  if (view === 'sing') { renderSingRec(); return; }
+  if (view === 'script') { renderScriptRec(); return; }
+  if (view !== 'chat') return;
+  const mic = $('mic');
+  mic.classList.toggle('on', recOn);
+  mic.classList.toggle('hot', !!(vad && vad.speaking));
+  mic.setAttribute('aria-label', recOn ? '暫停收音' : '開始說話');
+  mic.querySelector('use').setAttribute('href', recOn ? '#i-pause' : '#i-mic');
+  let s;
+  if (speakingId) s = '🔊 對方說話中…說完就輪到你';
+  else if (busy) s = '對方正在想…';
+  else if (recOn && vad && vad.speaking) s = '🎙️ 聽你說…說完停一下';
+  else if (recOn) s = '輪到你了，直接用英文說';
+  else s = canRec ? '按麥克風開始（按一次就好，之後會一直聽）' : '這個瀏覽器不能錄音，請用打字';
+  const sc = document.querySelector('#stageBox .scene');
+  if (sc) { sc.classList.toggle('ai', !!speakingId || busy); sc.classList.toggle('me', !!(recOn && vad && vad.speaking)); }
+  const combo = chat.combo >= 2 ? ` · <b>Combo ×${chat.combo}</b>` : '';
+  $('status').innerHTML = esc(s) + (chat.earned ? ` · 本場 <b>+${chat.earned}</b>` : '') + combo;
+}
+
+// ---------- speech out ----------
+function pickVoice(lang) {
+  let vs = [];
+  try { vs = speechSynthesis.getVoices(); } catch (e) {}
+  const n = s => String(s || '').toLowerCase().replace('_', '-'), w = n(lang);
+  const same = vs.filter(v => n(v.lang) === w), en = vs.filter(v => n(v.lang).startsWith('en'));
+  const good = a => a.find(v => /natural|neural|premium|enhanced|google/i.test(v.name)) || a[0];
+  return good(same) || good(en) || null;
+}
+function devSpeak(text, rate) {
+  return new Promise(res => {
+    let done = false, seen = false, iv = null;
+    const t0 = Date.now();
+    const fin = () => { if (!done) { done = true; clearInterval(iv); res(); } };
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = P.voice; u.rate = rate;
+      const v = pickVoice(P.voice);
+      if (v) u.voice = v;
+      u.onend = u.onerror = fin;
+      speechSynthesis.speak(u);
+      iv = setInterval(() => {
+        const sp = speechSynthesis.speaking;
+        if (sp) seen = true;
+        const ms = Date.now() - t0;
+        if ((seen && !sp) || (!seen && ms > 2500) || ms > 90000) fin();
+      }, 250);
+    } catch (e) { fin(); }
+  });
+}
+let speakTok = 0, muteUntil = 0;
+async function sayNow(x, text, rate) {
+  if (!hasVoice || !text) return;
+  const tok = ++speakTok, prev = speakingId;
+  speakingId = x.id;
+  if (prev && prev !== x.id && chat) { const p = chat.msgs.find(y => y.id === prev); if (p) updMsg(p); }
+  if (x.who === 'ai') updMsg(x);
+  dropUtterance();
+  renderStatus();
+  try { await devSpeak(text, rate); }
+  finally {
+    if (tok === speakTok) {
+      speakingId = null;
+      muteUntil = Date.now() + 600;
+      if (x.who === 'ai' && chat && chat.msgs.includes(x)) updMsg(x);
+      renderStatus();
+    }
+  }
+}
+function stopSpeak() { speakTok++; if (hasVoice) { try { speechSynthesis.cancel(); } catch (e) {} } speakingId = null; }
+function unlock() {
+  if (unlocked || !hasVoice) return;
+  unlocked = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch (e) {}
+}
+if (hasVoice) { try { speechSynthesis.getVoices(); } catch (e) {} }
+async function keepAwake() {
+  try {
+    if (navigator.wakeLock && !wake && document.visibilityState === 'visible') {
+      wake = await navigator.wakeLock.request('screen');
+      wake.addEventListener('release', () => { wake = null; });
+    }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { stopSpeak(); if (recOn) recStop(true); }
+});
+
+// ---------- microphone ----------
+// talk: cut each utterance on a pause and send it; sing: record everything until stopped (max 45 s)
+let recOn = false, recMode = 'talk', actx = null, src = null, proc = null, stream = null, rate = 16000, vad = null, singBuf = [], singT0 = 0, level = 0;
+function recStart(mode) {
+  if (!canRec) { toast('這個瀏覽器不能錄音，請用打字'); return; }
+  if (!GKEY) { openSettings(); toast('先貼上 Gemini 金鑰'); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { actx = new AC(); } catch (e) { actx = null; }
+  if (!actx) { toast('這個瀏覽器不能錄音'); return; }
+  try { actx.resume(); } catch (e) {}
+  recMode = mode; recOn = true; singBuf = []; singT0 = Date.now();
+  keepAwake();
+  renderStatus();
+  const sing = mode === 'sing';
+  navigator.mediaDevices.getUserMedia({audio: {echoCancellation: !sing, noiseSuppression: !sing, autoGainControl: true, channelCount: 1}})
+    .then(st => {
+      if (!recOn || !actx) { st.getTracks().forEach(t => t.stop()); return; }
+      stream = st; rate = actx.sampleRate;
+      const tr = st.getAudioTracks()[0];
+      if (tr) tr.onended = () => { if (recOn && stream === st) { recStop(true); toast('麥克風被中斷了，請再按一次'); } };
+      if (actx.state === 'suspended') actx.resume().catch(() => {});
+      src = actx.createMediaStreamSource(st);
+      proc = actx.createScriptProcessor(2048, 1, 1);
+      proc.onaudioprocess = e => onFrame(e.inputBuffer.getChannelData(0));
+      src.connect(proc); proc.connect(actx.destination);
+      vad = {speaking: false, buf: [], pre: [], hist: [], silence: 0, voiced: 0, loud: 0, noise: 0.004};
+      singT0 = Date.now();
+      renderStatus();
+    })
+    .catch(e => {
+      recStop(true);
+      toast(e && e.name === 'NotAllowedError' ? '沒有麥克風權限：請點網址列旁的圖示，允許使用麥克風' : '打不開麥克風，請再按一次', 5000);
+    });
+}
+function recStop(quiet) {
+  const wasSing = recOn && recMode === 'sing';
+  recOn = false; vad = null;
+  try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); } catch (e) {}
+  try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { if (actx) actx.close(); } catch (e) {}
+  proc = src = stream = actx = null;
+  try { if (wake) wake.release(); } catch (e) {}
+  if (wasSing && !quiet) { if (view === 'script') scriptDone(); else singDone(); }
+  renderStatus();
+}
+function dropUtterance() { if (vad) { vad.speaking = false; vad.buf = []; vad.pre = []; vad.voiced = 0; } }
+function onFrame(x) {
+  const v = vad;
+  if (!recOn || !v) return;
+  const fms = x.length / rate * 1000;
+  let s = 0;
+  for (let i = 0; i < x.length; i++) s += x[i] * x[i];
+  const rms = Math.sqrt(s / x.length);
+  if (recMode === 'sing') {
+    singBuf.push(new Float32Array(x));
+    level = rms;
+    const el = $('singMeter');
+    if (el) el.style.width = Math.min(100, rms * 600) + '%';
+    const scn = document.querySelector('#stageBox .scene');
+    if (scn) scn.classList.toggle('me', rms > 0.02);
+    const tl = $('singTime');
+    if (tl) tl.textContent = Math.floor((Date.now() - singT0) / 1000) + ' / ' + (view === 'script' ? 25 : 45) + ' 秒';
+    if (singBuf.length * fms >= (view === 'script' ? 25000 : 45000)) recStop(false);
+    return;
+  }
+  v.hist.push(rms);
+  if (v.hist.length > Math.ceil(3000 / fms)) v.hist.shift();
+  if (speakingId || busy || Date.now() < muteUntil) {          // the partner is talking or thinking: wait for our turn
+    if (v.speaking) { v.speaking = false; v.buf = []; renderStatus(); }
+    v.pre = []; v.voiced = 0;
+    return;
+  }
+  const thr = Math.max(0.01, v.noise * 3), f = new Float32Array(x);
+  if (!v.speaking) {
+    v.pre.push(f);
+    if (v.pre.length > Math.ceil(400 / fms)) v.pre.shift();
+    if (rms > thr) {
+      if (++v.voiced >= 2) { v.speaking = true; v.buf = v.pre; v.pre = []; v.silence = 0; v.loud = v.voiced; renderStatus(); }
+    } else {
+      v.voiced = 0;
+      v.noise = Math.max(0.0015, v.noise * 0.95 + rms * 0.05);
+    }
+  } else {
+    v.buf.push(f);
+    if (rms > thr * 0.7) { v.silence = 0; v.loud++; } else v.silence++;
+    if (v.silence * fms >= +P.gap * 1000) finishUtterance(true);
+    else if (v.buf.length * fms >= 30000) {
+      v.noise = Math.min(0.05, Math.max(v.noise, Math.min.apply(null, v.hist)));
+      finishUtterance(false);
+    }
+  }
+}
+function finishUtterance(trim) {
+  const v = vad;
+  if (!v || !v.speaking) return;
+  const frames = v.buf, loud = v.loud, fms = (frames[0] ? frames[0].length : 2048) / rate * 1000;
+  v.speaking = false; v.buf = []; v.silence = 0; v.voiced = 0; v.loud = 0;
+  renderStatus();
+  if (loud * fms < 300) return;                                  // a click or a cough
+  const cut = trim ? Math.max(0, Math.floor((+P.gap * 1000 - 300) / fms)) : 0;
+  const keep = frames.slice(0, Math.max(1, frames.length - cut)), r = rate;
+  busy = true; renderStatus();
+  setTimeout(() => {
+    let audio = '';
+    try { audio = wav16(keep, r); } catch (e) { busy = false; renderStatus(); return; }
+    learnerTurn({audio});
+  }, 0);
+}
+function wav16(frames, rate) {
+  let n = 0;
+  for (const f of frames) n += f.length;
+  let pcm = new Float32Array(n), o = 0;
+  for (const f of frames) { pcm.set(f, o); o += f.length; }
+  const r = rate / 16000;
+  if (r > 1.01) {
+    const out = new Float32Array(Math.floor(pcm.length / r));
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.floor(i * r), b = Math.min(pcm.length, Math.max(a + 1, Math.floor((i + 1) * r)));
+      let s = 0;
+      for (let j = a; j < b; j++) s += pcm[j];
+      out[i] = s / (b - a);
+    }
+    pcm = out; rate = 16000;
+  }
+  const b = new ArrayBuffer(44 + pcm.length * 2), d = new DataView(b);
+  const w = (p, s) => { for (let i = 0; i < s.length; i++) d.setUint8(p + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); d.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, rate, true);
+  d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) { const x = Math.max(-1, Math.min(1, pcm[i])); d.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  const u = new Uint8Array(b);
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// ---------- Gemini ----------
+async function gemini(parts, temp, wait) {
+  const body = JSON.stringify({contents: [{role: 'user', parts}], generationConfig: {responseMimeType: 'application/json', temperature: temp == null ? 0.7 : temp}});
+  let last = null;
+  for (const model of MODELS) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), wait || 20000);
+    try {
+      const r = await fetch(GEM + model + ':generateContent', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': GKEY}, body, signal: ctl.signal});
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+        const o = parseJ(ps.map(p => p.text || '').join(''));
+        if (o) return o;
+        last = new Error('bad output');
+      } else {
+        last = new Error(r.status + ' ' + ((j.error && j.error.status) || ''));
+        if (r.status !== 429 && r.status < 500) break;
+      }
+    } catch (e) {
+      last = new Error(e && e.name === 'AbortError' ? 'timeout' : String((e && e.message) || e));
+    } finally { clearTimeout(tm); }
+  }
+  throw last || new Error('fail');
+}
+function parseJ(s) {
+  try { return JSON.parse(s); } catch (e) {}
+  const m = String(s || '').match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch (e) {} }
+  return null;
+}
+function gemErr(e) {
+  const m = String((e && e.message) || e);
+  return /^429|RESOURCE|quota/i.test(m) ? 'AI 使用量暫時到上限，等一兩分鐘再試'
+    : /^(400|401|403)/.test(m) ? 'AI 金鑰有問題：請在「⋯」設定裡重新貼上金鑰'
+    : '網路或 AI 沒有回應，請再試一次';
+}
+function transcript(n) {
+  return chat.msgs.filter(x => !x.wait && x.text).slice(-(n || 16))
+    .map(x => (x.who === 'ai' ? 'Partner: ' : 'Learner: ') + x.text.slice(0, 400)).join('\n');
+}
+function basePrompt() {
+  const m = mission(chat.mid);
+  return [
+    'You are the conversation partner in a role-play game that helps a Taiwanese singer practise spoken English.',
+    `About the learner: ${P.name ? 'called ' + P.name + ', ' : ''}a Taiwanese graduate student in oral communication who studied tourism, sings as a street performer and resident singer in restaurants and bars, and wants to become a bilingual host. Native language: Mandarin (Taiwan).`,
+    'Role-play: ' + m.role,
+    m.goals.length ? 'The learner\'s goals in this scene: ' + m.goals.map((g, i) => `(${i}) ${g[1]}`).join('; ') + '. Steer the conversation so the learner gets natural chances to do the goals not done yet, without naming them.' : '',
+    'Your English level: ' + LEVELS[chat.level],
+    'Stay in character. Be warm and fun. Keep each turn short and spoken (1–3 sentences, no lists, no emoji, no stage directions) and usually end with something easy to respond to.',
+    'Write Chinese in Traditional Chinese as used in Taiwan.'
+  ].filter(Boolean).join('\n');
+}
+async function aiOpen() {
+  busy = true;
+  const w = addMsg({who: 'ai', wait: true});
+  updMsg(w); renderStatus();
+  try {
+    const o = await gemini([{text: basePrompt() + '\n\nStart the scene with your first line, in character.\nReply with JSON only: {"reply": "your first line", "reply_zh": "its Chinese translation"}'}], 0.9);
+    dropMsg(w);
+    const x = addMsg({who: 'ai', text: String(o.reply || '').trim() || 'Hi! How are you doing today?', zh: String(o.reply_zh || '').trim()});
+    busy = false; updMsg(x);
+    sayNow(x, x.text, +P.rate);
+  } catch (e) {
+    dropMsg(w); busy = false; renderStatus();
+    toast(gemErr(e), 5000);
+    if (!chat.msgs.length) { const x = addMsg({who: 'ai', text: "Hi there! That was great. What's your name?", zh: '嗨！剛剛很棒。你叫什麼名字？'}); updMsg(x); }
+  }
+}
+async function learnerTurn(inp) {
+  busy = true;
+  const m = mission(chat.mid);
+  const me = addMsg({who: 'me', wait: true});
+  updMsg(me); renderStatus();
+  const open = m.goals.map((g, i) => chat.done[i] ? null : `(${i}) ${g[1]}`).filter(Boolean);
+  const prompt = basePrompt() + '\n\nConversation so far:\n' + (transcript() || '(none)') + '\n\n' +
+    (inp.audio ? 'The audio clip is the learner\'s next turn.' : 'The learner\'s next turn (typed): ' + inp.text) + '\n' +
+    'Reply with JSON only:\n{"heard": "", "english": true, "better": "", "note": "", "ok": "", "goals": [], "reply": "", "reply_zh": ""}\n' +
+    '"heard": exactly what the learner said, as they said it (keep their mistakes; keep any Chinese in Chinese characters). If the clip has no clear speech from the learner (silence, noise, coughing, background talk, music, or only a synthetic voice reading the partner\'s line), use "" for every text field.\n' +
+    '"english": true if the learner mainly spoke English, false if mainly Chinese.\n' +
+    '"better": a more natural way a native speaker would say what the learner meant; "" if it is already natural and correct. If they spoke Chinese, "better" is how to say it in English. Keep their meaning and tone, keep it short.\n' +
+    '"note": one short sentence in Traditional Chinese on the key change; "" if "better" is "".\n' +
+    '"ok": if "better" is "", a 2–6 word English compliment on something specific they did well; otherwise "".\n' +
+    '"goals": the numbers of these goals that the learner achieved in this turn (be generous: an attempt in clear enough English counts): ' + (open.length ? open.join('; ') : 'none left, use []') + '.\n' +
+    '"reply": your next line in character, responding naturally to what they meant. Never correct them inside the reply.\n"reply_zh": the reply in Traditional Chinese.';
+  const parts = [{text: prompt}];
+  if (inp.audio) parts.push({inlineData: {mimeType: 'audio/wav', data: inp.audio}});
+  try {
+    const o = await gemini(parts, 0.7);
+    const heard = String(o.heard || inp.text || '').trim();
+    if (!heard) { dropMsg(me); busy = false; renderStatus(); toast('沒聽清楚，再說一次'); return; }
+    Object.assign(me, {wait: false, text: heard, better: String(o.better || '').trim(), note: String(o.note || '').trim(), ok: String(o.ok || '').trim()});
+    if (me.better && me.better.toLowerCase().replace(/[^a-z]/g, '') === heard.toLowerCase().replace(/[^a-z]/g, '')) { me.better = ''; me.note = ''; }
+    // score the turn
+    const english = o.english !== false && /[a-z]{2,}/i.test(heard) && !/[一-鿿]{4,}/.test(heard);
+    const words = (heard.match(/[a-z']+/gi) || []).length;
+    let pts = 0, tags = [];
+    if (english) {
+      chat.combo++;
+      pts = 8 + Math.min(10, Math.floor(words / 2));
+      if (!me.better) { pts += 6; tags.push('完美'); }
+      if (chat.combo >= 3) { pts += Math.min(15, chat.combo * 2); tags.push('Combo×' + chat.combo); }
+    } else { chat.combo = 0; pts = 2; }
+    const newly = (Array.isArray(o.goals) ? o.goals : []).map(Number).filter(i => i >= 0 && i < chat.done.length && !chat.done[i]);
+    newly.forEach(i => { chat.done[i] = true; });
+    pts += newly.length * 30;
+    if (me.better) addCard(me.better, me.note);
+    me.gain = `+${pts} 粉絲${tags.length ? ' · ' + tags.join(' · ') : ''}`;
+    chat.earned += pts; chat.turns++;
+    G.turns = (G.turns || 0) + 1;
+    touchDay();
+    if (newly.length) {
+      renderGoals();
+      newly.forEach((i, k) => setTimeout(() => toast('✅ 任務完成：' + m.goals[i][0]), k * 1600));
+      const st = chat.done.filter(Boolean).length;
+      if (st > (G.stars[chat.mid] || 0)) { G.stars[chat.mid] = st; }
+      if (allDone() && !$('winBox')) $('main').insertAdjacentHTML('beforeend', winHtml());
+    }
+    saveChat(); updMsg(me);
+    addFans(pts, newly.length ? '🎯' : '');
+    const reply = String(o.reply || '').trim();
+    busy = false;
+    if (reply) {
+      const x = addMsg({who: 'ai', text: reply, zh: String(o.reply_zh || '').trim()});
+      updMsg(x);
+      sayNow(x, x.text, +P.rate);
+    } else renderStatus();
+  } catch (e) {
+    busy = false;
+    if (inp.text) { Object.assign(me, {wait: false, text: inp.text}); saveChat(); updMsg(me); } else dropMsg(me);
+    renderStatus();
+    toast(gemErr(e), 5000);
+  }
+}
+async function hint() {
+  if (!chat || busy) return;
+  const last = [...chat.msgs].reverse().find(x => x.who === 'ai' && !x.wait);
+  const m = mission(chat.mid);
+  const open = m.goals.filter((g, i) => !chat.done[i]).map(g => g[1]);
+  busy = true; renderStatus();
+  toast('想一下可以怎麼回…', 2000);
+  try {
+    const o = await gemini([{text: basePrompt() + '\n\nConversation so far:\n' + (transcript() || '(none)') +
+      '\n\nThe learner is stuck and does not know how to answer' + (last ? ` the partner's last line ("${last.text}")` : '') +
+      '. Suggest 3 different natural things the learner could say next, short and easy to say aloud' + (open.length ? ', at least one of them working toward: ' + open.join('; ') : '') +
+      '.\nReply with JSON only: {"ideas": [{"en": "...", "zh": "Traditional Chinese meaning"}]}'}], 0.9);
+    busy = false; renderStatus();
+    const ideas = (o.ideas || []).filter(i => i && i.en).slice(0, 3);
+    if (!ideas.length) throw new Error('bad output');
+    $('sumTitle').textContent = '可以這樣回';
+    $('sumBody').innerHTML = '<p class="note">挑一句照著說，或改成你自己的話（用提示也一樣拿粉絲）：</p>' + ideas.map((i, k) =>
+      `<div class="card"><div><b>${esc(i.en)}</b><small>${esc(i.zh)}</small></div><button class="tb" data-hi="${k}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('');
+    $('keepBtn').textContent = '好，我來說'; $('mapBtn').hidden = true;
+    $('sumBody').querySelectorAll('[data-hi]').forEach(b => b.onclick = () => devSpeak(ideas[+b.dataset.hi].en, +P.rate));
+    $('sumSheet').hidden = false;
+  } catch (e) { busy = false; renderStatus(); toast(gemErr(e)); }
+}
+async function settle() {
+  if (!chat) return;
+  if (chat.turns < 2) { toast('多聊幾句再結算'); return; }
+  if (recOn) recStop(true);
+  stopSpeak();
+  const m = mission(chat.mid);
+  const stars = chat.done.filter(Boolean).length;
+  let bonus = 0;
+  if (!chat.settled) { bonus = m.goals.length ? stars * 20 : 15; chat.settled = true; saveChat(); }
+  $('sumTitle').textContent = '本場結算';
+  $('keepBtn').textContent = '繼續聊'; $('mapBtn').hidden = false;
+  const head = `<div class="reward">${m.goals.length ? `<div class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></div>` : ''}` +
+    `<div class="f">+${chat.earned + bonus} 粉絲</div><div class="note">${stars === 3 ? '完美演出！' : stars ? '過關了！下一關已解鎖' : '再完成一個任務就能過關'}${bonus ? `（結算獎勵 +${bonus}）` : ''}</div></div>`;
+  $('sumBody').innerHTML = head + '<p class="note">教練正在看你的表現…</p><span class="dots"><i></i><i></i><i></i></span>';
+  $('sumSheet').hidden = false;
+  if (bonus) addFans(bonus, '🏁');
+  try {
+    const o = await gemini([{text: basePrompt() + '\n\nThe scene is over. Full conversation:\n' + transcript(60) +
+      '\n\nAs a friendly, upbeat coach, give the learner feedback on their spoken English in this scene. Write explanations in Traditional Chinese (Taiwan).\n' +
+      'Reply with JSON only: {"overall": "2–3 encouraging sentences in Chinese: what they did well, and one thing to level up next time", ' +
+      '"fixes": [up to 4 of the learner\'s most useful corrections: {"said": "what they said", "better": "natural version", "why": "short Chinese explanation"}], ' +
+      '"phrases": [4 useful English expressions for this situation that the learner did not use yet: {"en": "...", "zh": "Chinese meaning"}]}'}], 0.4);
+    const fx = (o.fixes || []).filter(f => f && f.better), ph = (o.phrases || []).filter(p => p && p.en);
+    let got = 0;
+    ph.forEach(p => { if (addCard(p.en, p.zh)) got++; });
+    fx.forEach(f => { if (addCard(f.better, f.why)) got++; });
+    $('sumBody').innerHTML = head + `<p>${esc(o.overall || '')}</p>` +
+      (got ? `<p class="note">🃏 收集到 ${got} 張新句卡</p>` : '') +
+      (fx.length ? '<h3>升級你的說法</h3>' + fx.map(f => `<div class="fx"><div class="s">${esc(f.said)}</div><div class="b">${esc(f.better)}</div><div class="w">${esc(f.why)}</div></div>`).join('') : '') +
+      (ph.length ? '<h3>這個場景好用的句子</h3>' + ph.map((p, k) => `<div class="card"><div><b>${esc(p.en)}</b><small>${esc(p.zh)}</small></div><button class="tb" data-ph="${k}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('') : '');
+    $('sumBody').querySelectorAll('[data-ph]').forEach(b => b.onclick = () => devSpeak(ph[+b.dataset.ph].en, +P.rate));
+  } catch (e) {
+    $('sumBody').innerHTML = head + `<p class="note">${esc(gemErr(e))}（講評沒拿到，粉絲和星星已經記好了）</p>`;
+  }
+}
+
+// ---------- script missions: read host lines aloud, line by line, like a teleprompter ----------
+let scr = null;                  // {m, lines, idx, best: [{total, sc, monsters, comment, zh}], last, busy, earned}
+function startScript(m) {
+  view = 'script';
+  const nm = P.name || 'CD';
+  scr = {m, lines: m.lines.map(l => l.replace(/\{name\}/g, nm)), idx: 0, best: m.lines.map(() => null), last: null, busy: false, earned: 0, settled: false};
+  $('foot').hidden = true; $('goals').hidden = true;
+  $('stageBox').hidden = false;
+  $('stageBox').innerHTML = sceneSVG(m.scene, m.prop);
+  setHead(m.em + ' ' + m.name, '一句一句念，大聲、有台風', true);
+  renderScript();
+}
+function lineHtml(line, mons) {
+  let h = esc(line);
+  (mons || []).forEach(m => {
+    const w = esc(m.word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (w) h = h.replace(new RegExp('\\b(' + w + ')\\b', 'i'), '<span class="bad">$1</span>');
+  });
+  return h;
+}
+function renderScript() {
+  const i = scr.idx, b = scr.best[i], last = scr.last;
+  let h = `<div class="story">🎬 ${esc(scr.m.story)}</div>`;
+  h += `<div class="pdots">${scr.lines.map((l, k) => `<i class="${k === i ? 'c' : scr.best[k] ? 'd' : ''}"></i>`).join('')}</div>`;
+  h += `<div class="prompter"><div class="k">第 ${i + 1} / ${scr.lines.length} 句${b ? ` · 最佳 ${b.total} 分` : ''}</div><div class="l">${lineHtml(scr.lines[i], last && last.monsters)}</div></div>`;
+  h += `<div class="row2"><button class="big sec" id="demo">🔊 聽示範</button><button class="big sec" id="demoSlow">🐢 慢速</button></div>`;
+  h += '<div id="recBox"></div><div id="resBox"></div>';
+  $('main').innerHTML = h;
+  $('demo').onclick = () => { unlock(); devSpeak(scr.lines[scr.idx], +P.rate); };
+  $('demoSlow').onclick = () => { unlock(); devSpeak(scr.lines[scr.idx], 0.72); };
+  renderScriptRec();
+  if (last) renderScriptResult();
+}
+function renderScriptRec() {
+  const box = $('recBox');
+  if (!box || view !== 'script') return;
+  if (scr.busy) { box.innerHTML = '<p class="note" style="text-align:center">🎧 評審正在聽…</p><div style="text-align:center"><span class="dots"><i></i><i></i><i></i></span></div>'; return; }
+  if (recOn && recMode === 'sing') box.innerHTML = '<div class="meter"><i id="singMeter"></i></div><p class="note" id="singTime" style="text-align:center">0 / 25 秒</p><button class="big rec" id="rdBtn">⏹ 念完了</button>';
+  else box.innerHTML = `<button class="big" id="rdBtn">🎙️ ${scr.last ? '再念一次' : '開始念'}</button>`;
+  $('rdBtn').onclick = () => { unlock(); if (recOn) recStop(false); else { stopSpeak(); recStart('sing'); } };
+}
+function renderScriptResult() {
+  const r = scr.last, i = scr.idx, end = i === scr.lines.length - 1;
+  const names = [['pron', '發音'], ['flu', '流暢'], ['energy', '台風']];
+  const grade = r.total >= 92 ? 'S' : r.total >= 82 ? 'A' : r.total >= 70 ? 'B' : r.total >= 55 ? 'C' : 'D';
+  $('resBox').innerHTML = `<div class="score"><div class="g">${grade}</div><div class="n">${r.total} 分</div></div>` +
+    names.map(([k, n]) => `<div class="sk"><span>${n}</span><div class="bar"><i style="width:${r.sc[k]}%"></i></div><span>${r.sc[k]}</span></div>`).join('') +
+    `<p>${esc(r.comment)}</p>` +
+    (r.monsters.length ? r.monsters.map((m, k) => `<div class="mon"><span class="e">👾</span><div><b>${esc(m.word)}</b><small>${esc(m.tip)}</small></div><button class="tb" data-mw="${k}" aria-label="念出來" style="color:#ffc9c9"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('') : '<div class="mon dead"><span class="e">💥</span><div><b>沒有怪獸！</b><small>每個字都念得很清楚</small></div></div>') +
+    `<button class="big" id="nextLine">${end ? '🏁 完成，看結算' : '下一句 ➜'}</button>`;
+  $('resBox').querySelectorAll('[data-mw]').forEach(x => x.onclick = () => devSpeak(r.monsters[+x.dataset.mw].word, 0.8));
+  $('nextLine').onclick = () => { if (end) scriptSettle(); else { scr.idx++; scr.last = null; renderScript(); } };
+  $('resBox').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+async function scriptDone() {
+  const frames = singBuf; singBuf = [];
+  const r = rate, sec = frames.length * 2048 / r;
+  if (sec < 1.5) { toast('念太短了，再念一次'); renderScriptRec(); return; }
+  scr.busy = true; renderScriptRec();
+  let audio = '';
+  try { audio = wav16(frames, r); } catch (e) { scr.busy = false; renderScriptRec(); return; }
+  const line = scr.lines[scr.idx], prev = scr.last ? scr.last.monsters.map(m => m.word) : [];
+  const prompt = [
+    'You are a warm but honest speaking coach for a Taiwanese singer (native Mandarin) training to be a bilingual English host for events, weddings and stage shows.',
+    `They are reading this host line aloud: "${line}"`,
+    `Context: ${scr.m.story}`,
+    prev.length ? 'Words they mispronounced on the last try: ' + prev.join(', ') : '',
+    'Judge only the audio. If they did not read this line (silence, noise, something else), set "read" to false.',
+    'Reply with JSON only:',
+    '{"read": true, "pron": 0-100 pronunciation, "flu": 0-100 fluency (smooth, natural linking and pauses, no hesitation), "energy": 0-100 stage presence (projection, confident host-like intonation and stress),',
+    ' "comment": "1–2 sentences in Traditional Chinese (Taiwan): what was good and one concrete tip (stress, linking, intonation)",',
+    ' "monsters": [up to 3 words from the line that were mispronounced or unclear: {"word": "the word as written in the line", "tip": "how to say it, in Traditional Chinese, specific"}],',
+    ' "zh": "the line translated into Traditional Chinese"}',
+    'Score fairly: a clear, confident learner is around 70–85; 90+ is near-native host delivery.'
+  ].filter(Boolean).join('\n');
+  try {
+    const o = await gemini([{text: prompt}, {inlineData: {mimeType: 'audio/wav', data: audio}}], 0.3, 30000);
+    scr.busy = false;
+    if (o.read === false) { toast('沒聽到你念這句，再念一次'); renderScriptRec(); return; }
+    const c = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
+    const sc = {pron: c(o.pron), flu: c(o.flu), energy: c(o.energy)};
+    const total = Math.round(sc.pron * 0.45 + sc.flu * 0.3 + sc.energy * 0.25);
+    const res = {total, sc, comment: String(o.comment || ''), monsters: (o.monsters || []).filter(m => m && m.word).slice(0, 3).map(m => ({word: String(m.word).slice(0, 40), tip: String(m.tip || '')})), zh: String(o.zh || '')};
+    const old = scr.best[scr.idx];
+    const killed = old ? old.monsters.filter(m => !res.monsters.some(n => n.word.toLowerCase() === m.word.toLowerCase())).length : 0;
+    let pts = old ? Math.max(2, Math.round((total - old.total) / 2)) + killed * 10 : Math.round(total / 5);
+    if (!old || total >= old.total) scr.best[scr.idx] = res;
+    scr.last = res;
+    scr.earned += pts;
+    touchDay();
+    if (res.zh) addCard(line, res.zh);
+    renderScript();
+    addFans(pts, killed ? `👾×${killed}` : '🎙️');
+    if (old && total > old.total) setTimeout(() => toast('📈 進步了！'), 1500);
+  } catch (e) {
+    scr.busy = false; renderScriptRec();
+    toast(gemErr(e), 5000);
+  }
+}
+function scriptSettle() {
+  const done = scr.best.filter(Boolean);
+  const avg = done.length ? Math.round(done.reduce((a, b) => a + b.total, 0) / scr.lines.length) : 0;
+  const stars = done.length < scr.lines.length ? 0 : avg >= 85 ? 3 : avg >= 72 ? 2 : avg >= 55 ? 1 : 0;
+  let bonus = 0;
+  if (!scr.settled) { bonus = stars * 20; scr.settled = true; }
+  if (stars > (G.stars[scr.m.id] || 0)) { G.stars[scr.m.id] = stars; saveG(); }
+  $('sumTitle').textContent = '本場結算';
+  $('sumBody').innerHTML = `<div class="reward"><div class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></div>` +
+    `<div class="f">+${scr.earned + bonus} 粉絲</div><div class="note">平均 ${avg} 分 · ${stars === 3 ? '專業主持人等級！' : stars ? '過關了！下一關已解鎖' : '平均 55 分以上就能過關，再挑戰一次'}</div></div>` +
+    scr.lines.map((l, k) => `<div class="fx"><div class="b">${esc(l)}</div><div class="w">${scr.best[k] ? scr.best[k].total + ' 分 · ' + esc(scr.best[k].zh) : '還沒念'}</div></div>`).join('') +
+    '<p class="note">🃏 這些台詞都收進句卡了，上台前可以再複習。</p>';
+  $('keepBtn').textContent = '再練一次'; $('mapBtn').hidden = false;
+  $('sumSheet').hidden = false;
+  if (bonus) addFans(bonus, '🏁');
+  keepAct = () => { if (view === 'script') startScript(scr.m); };
+}
+
+// ---------- singing stage ----------
+function renderSongs() {
+  const ti = titleIdx(G.fans);
+  let h = '<p class="note">挑一首英文歌，對著手機清唱或彈唱一段（最多 45 秒）。AI 會幫你的發音、咬字、節奏、感情打分，唱不清楚的字會變成「怪獸」，下次唱對就打倒它。</p>';
+  SONG_TIERS.forEach(t => {
+    const lock = ti < t.min;
+    h += `<div class="tier"><h3>${lock ? '🔒 ' : ''}${esc(t.name)}<small>${lock ? `升到 LV ${t.min + 1} 解鎖` : ''}</small></h3><div class="songs">` +
+      t.songs.map(s => { const b = G.songs[s]; return `<button class="song" data-song="${esc(s)}" ${lock ? 'disabled style="opacity:.45"' : ''}>${esc(s)}${b ? `<span class="bs">${b.grade} ${b.best}</span>` : ''}</button>`; }).join('') + '</div></div>';
+  });
+  const own = Object.keys(G.songs).filter(s => !SONG_TIERS.some(t => t.songs.includes(s)));
+  if (own.length) h += '<div class="tier"><h3>你唱過的其他歌</h3><div class="songs">' + own.map(s => `<button class="song" data-song="${esc(s)}">${esc(s)}<span class="bs">${G.songs[s].grade} ${G.songs[s].best}</span></button>`).join('') + '</div></div>';
+  h += '<div class="tier"><h3>唱自己選的歌</h3><input class="inp" id="ownSong" placeholder="輸入英文歌名，例如 Hallelujah"><button class="big" id="ownGo">選這首</button></div>';
+  $('tabBody').innerHTML = h;
+  $('tabBody').querySelectorAll('[data-song]').forEach(b => b.onclick = () => openSong(b.dataset.song));
+  $('ownGo').onclick = () => { const s = $('ownSong').value.trim(); if (s) openSong(s); else $('ownSong').focus(); };
+}
+function openSong(song) {
+  if (!GKEY) { openSettings(); toast('先貼上 Gemini 金鑰'); return; }
+  unlock(); stopAll();
+  view = 'sing';
+  sing = {song, lyrics: (G.songs[song] && G.songs[song].lyrics) || '', result: null, monsters: (G.songs[song] && G.songs[song].monsters) || [], busy: false};
+  $('foot').hidden = true; $('goals').hidden = true;
+  $('stageBox').hidden = false;
+  $('stageBox').innerHTML = sceneSVG(titleIdx(G.fans) >= 6 ? 'hotel' : titleIdx(G.fans) >= 4 ? 'stage' : 'bistro', titleIdx(G.fans) >= 4 ? 'micstand' : 'guitar');
+  setHead('🎶 ' + song, '唱一段，看看幾分', true);
+  renderSing();
+}
+function renderSing() {
+  const b = G.songs[sing.song];
+  let h = `<div class="story">🎬 今晚的客人點了〈${esc(sing.song)}〉。準備好就按「開始唱」，唱一段副歌或主歌都可以，唱完按「唱完了」。</div>`;
+  if (b) h += `<p class="note">最佳成績：${b.grade}（${b.best} 分）· 唱過 ${b.times} 次</p>`;
+  if (sing.monsters.length) h += '<h3 style="font-size:16px;margin:12px 0 6px">還沒打倒的怪獸</h3>' + sing.monsters.map((m, k) =>
+    `<div class="mon"><span class="e">👾</span><div><b>${esc(m.word)}</b><small>${esc(m.tip)}</small></div><button class="tb" data-mw="${k}" aria-label="念出來" style="color:#ffc9c9"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('');
+  h += `<details style="margin-top:12px"><summary class="note" style="cursor:pointer">貼上歌詞（選填，評分會更準）</summary><textarea class="inp" id="lyr" placeholder="把你要唱的那一段歌詞貼在這裡">${esc(sing.lyrics)}</textarea></details>`;
+  h += `<div id="recBox"></div><div id="resBox"></div>`;
+  $('main').innerHTML = h;
+  $('main').scrollTop = 0;
+  $('main').querySelectorAll('[data-mw]').forEach(x => x.onclick = () => devSpeak(sing.monsters[+x.dataset.mw].word, 0.8));
+  $('lyr').oninput = e => { sing.lyrics = e.target.value; };
+  renderSingRec();
+  if (sing.result) renderResult();
+}
+function renderSingRec() {
+  const box = $('recBox');
+  if (!box || view !== 'sing') return;
+  if (sing.busy) { box.innerHTML = '<p class="note" style="text-align:center">🎧 評審正在聽…</p><div style="text-align:center"><span class="dots"><i></i><i></i><i></i></span></div>'; return; }
+  if (recOn && recMode === 'sing') {
+    box.innerHTML = '<div class="meter"><i id="singMeter"></i></div><p class="note" id="singTime" style="text-align:center">0 / 45 秒</p><button class="big rec" id="singBtn">⏹ 唱完了</button>';
+  } else {
+    box.innerHTML = `<button class="big" id="singBtn">🎤 ${sing.result ? '再唱一次' : '開始唱'}</button>`;
+  }
+  $('singBtn').onclick = () => {
+    unlock();
+    if (recOn) recStop(false);
+    else { stopSpeak(); recStart('sing'); }
+  };
+}
+async function singDone() {
+  const frames = singBuf; singBuf = [];
+  const r = rate;
+  const sec = frames.length * 2048 / r;
+  if (sec < 5) { toast('唱太短了，至少唱 5 秒'); renderSingRec(); return; }
+  sing.busy = true; renderSingRec();
+  let audio = '';
+  try { audio = wav16(frames, r); } catch (e) { sing.busy = false; renderSingRec(); return; }
+  if (sing.lyrics.trim()) { G.songs[sing.song] = Object.assign(G.songs[sing.song] || {}, {lyrics: sing.lyrics.slice(0, 3000)}); saveG(); }
+  const prev = sing.monsters.map(m => m.word);
+  const prompt = [
+    'You are a warm but honest vocal coach judging an English song for a Taiwanese singer (native Mandarin) who wants to sing English songs in restaurants with foreign guests.',
+    `The song: "${sing.song}". The audio is the learner singing part of it (maybe with a guitar).`,
+    sing.lyrics.trim() ? 'The learner says these are the lyrics they sang (use them to check the words):\n' + sing.lyrics.slice(0, 3000) : 'Use your knowledge of the song to judge which words they meant to sing, but do not write out the lyrics.',
+    prev.length ? 'Words the learner mispronounced last time (check each: fixed or not): ' + prev.join(', ') : '',
+    'Judge only the singing in the clip. If there is no singing (silence, talking, noise), set "sang" to false.',
+    'Reply with JSON only:',
+    '{"sang": true, "pron": 0-100 English pronunciation of the sung words, "clarity": 0-100 how clear the words are to a native listener, "rhythm": 0-100 timing and flow of the words with the melody, "feel": 0-100 expression and emotion,',
+    ' "comment": "2 sentences in Traditional Chinese (Taiwan): what was good, and the one thing to improve",',
+    ' "monsters": [up to 4 single words or short phrases sung unclearly or mispronounced: {"word": "the English word", "tip": "how to pronounce it, in Traditional Chinese, specific (e.g. th 要咬舌、結尾的 d 要輕輕發出、不要加母音)"}],',
+    ' "fixed": [words from last time that are now sung correctly]}',
+    'Score fairly: a clear, confident amateur is around 70–85; reserve 90+ for near-native diction. Quote at most a few individual words of the lyrics.'
+  ].filter(Boolean).join('\n');
+  try {
+    const o = await gemini([{text: prompt}, {inlineData: {mimeType: 'audio/wav', data: audio}}], 0.3, 45000);
+    sing.busy = false;
+    if (o.sang === false) { toast('沒聽到唱歌，再唱一次看看'); renderSingRec(); return; }
+    const c = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
+    const sc = {pron: c(o.pron), clarity: c(o.clarity), rhythm: c(o.rhythm), feel: c(o.feel)};
+    const total = Math.round(sc.pron * 0.35 + sc.clarity * 0.3 + sc.rhythm * 0.2 + sc.feel * 0.15);
+    const grade = total >= 92 ? 'S' : total >= 82 ? 'A' : total >= 70 ? 'B' : total >= 55 ? 'C' : 'D';
+    const fixedSet = new Set((o.fixed || []).map(w => String(w).toLowerCase().trim()));
+    const killed = sing.monsters.filter(m => fixedSet.has(m.word.toLowerCase().trim()));
+    const fresh = (o.monsters || []).filter(m => m && m.word).map(m => ({word: String(m.word).slice(0, 40), tip: String(m.tip || '')}));
+    const keep = sing.monsters.filter(m => !killed.includes(m) && !fresh.some(f => f.word.toLowerCase() === m.word.toLowerCase()));
+    sing.monsters = fresh.concat(keep).slice(0, 6);
+    const rec = G.songs[sing.song] || {};
+    const isBest = !rec.best || total > rec.best;
+    G.songs[sing.song] = Object.assign(rec, {best: Math.max(rec.best || 0, total), grade: isBest ? grade : (rec.grade || grade), times: (rec.times || 0) + 1, monsters: sing.monsters});
+    touchDay(); saveG();
+    sing.result = {sc, total, grade, comment: String(o.comment || ''), killed, isBest};
+    const pts = Math.round(total / 4) + killed.length * 15 + (isBest && rec.times > 1 ? 10 : 0);
+    renderSing();
+    addFans(pts, killed.length ? `👾×${killed.length}` : '🎶');
+    if (isBest && (rec.times || 0) > 1) setTimeout(() => toast('🏆 新的最佳成績！'), 1500);
+  } catch (e) {
+    sing.busy = false; renderSingRec();
+    toast(gemErr(e), 5000);
+  }
+}
+function renderResult() {
+  const r = sing.result;
+  const names = [['pron', '發音'], ['clarity', '咬字清楚'], ['rhythm', '節奏'], ['feel', '感情']];
+  $('resBox').innerHTML = `<div class="score"><div class="g">${r.grade}</div><div class="n">${r.total} 分${r.isBest ? ' · 🏆 最佳' : ''}</div></div>` +
+    names.map(([k, n]) => `<div class="sk"><span>${n}</span><div class="bar"><i style="width:${r.sc[k]}%"></i></div><span>${r.sc[k]}</span></div>`).join('') +
+    `<p>${esc(r.comment)}</p>` +
+    (r.killed.length ? '<h3 style="font-size:16px;margin:12px 0 6px">打倒的怪獸</h3>' + r.killed.map(m => `<div class="mon dead"><span class="e">💥</span><div><b>${esc(m.word)}</b><small>唱對了！</small></div></div>`).join('') : '');
+  const mons = $('main').querySelectorAll('.mon:not(.dead)');
+  if (mons.length) { mons[0].scrollIntoView({block: 'nearest'}); }
+  $('resBox').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+// ---------- controls ----------
+function stopAll() { if (recOn) recStop(true); stopSpeak(); }
+$('mic').onclick = () => {
+  unlock();
+  if (recOn) { recStop(true); return; }
+  if (speakingId) stopSpeak();                                   // tap while the partner talks: cut it short, your turn
+  recStart('talk');
+};
+$('kbBtn').onclick = () => { const r = $('typeRow'); r.hidden = !r.hidden; if (!r.hidden) $('typeIn').focus(); };
+$('typeRow').onsubmit = e => {
+  e.preventDefault();
+  const t = $('typeIn').value.trim();
+  if (!t || busy) return;
+  unlock(); stopSpeak();
+  $('typeIn').value = '';
+  learnerTurn({text: t});
+};
+$('helpBtn').onclick = hint;
+$('endBtn').onclick = settle;
+$('back').onclick = () => { tab = view === 'sing' ? 'sing' : view === 'home' ? tab : 'road'; renderHome(); };
+$('keepBtn').onclick = () => { closeSum(); const f = keepAct; keepAct = null; if (f) f(); };
+$('mapBtn').onclick = () => { closeSum(); keepAct = null; if (chat && chat.settled) { chat = null; saveChat(); } tab = 'road'; renderHome(); };
+function closeSum() { $('sumSheet').hidden = true; if (pendingLv != null) { const i = pendingLv; pendingLv = null; setTimeout(() => levelUp(i), 300); } }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const sh = b.closest('.sheet'); if (sh.id === 'sumSheet') { keepAct = null; closeSum(); } else sh.hidden = true; });
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) { if (s.id === 'sumSheet') { keepAct = null; closeSum(); } else s.hidden = true; } }));
+function openSettings() {
+  $('sName').value = P.name; $('sLevel').value = P.level; $('sTips').checked = P.tips; $('sZh').checked = P.zh; $('sRate').value = P.rate; $('sGap').value = P.gap; $('sVoice').value = P.voice;
+  $('sKey').value = GKEY ? GKEY.slice(0, 6) + '…（已設定）' : '';
+  $('setSheet').hidden = false;
+}
+$('moreBtn').onclick = openSettings;
+$('sName').onchange = e => { P.name = e.target.value.trim().slice(0, 30); saveSet(); };
+$('sLevel').onchange = e => { P.level = e.target.value; saveSet(); if (chat) { chat.level = P.level; saveChat(); } };
+$('sTips').onchange = e => { P.tips = e.target.checked; saveSet(); if (view === 'chat') renderChat(); };
+$('sZh').onchange = e => { P.zh = e.target.checked; saveSet(); if (view === 'chat') renderChat(); };
+$('sRate').onchange = e => { P.rate = e.target.value; saveSet(); };
+$('sGap').onchange = e => { P.gap = e.target.value; saveSet(); };
+$('sVoice').onchange = e => { P.voice = e.target.value; saveSet(); };
+$('sKey').onfocus = e => { if (/已設定/.test(e.target.value)) e.target.value = ''; };
+$('sKey').onchange = e => {
+  const k = e.target.value.trim();
+  if (!/^[A-Za-z0-9._-]{20,}$/.test(k)) { toast('金鑰格式不對，請整段複製貼上'); return; }
+  GKEY = k;
+  try { localStorage.setItem('xlate-gkey', k); } catch (err) {}
+  toast('金鑰已存好');
+  if (view === 'home') renderHome();
+};
+
+renderHome();
+</script>
+</body>
+</html>
