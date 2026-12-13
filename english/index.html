@@ -190,9 +190,9 @@ textarea.inp{min-height:80px;resize:vertical}
 .scene .gest{transform-origin:10% 5%}
 .scene.ai .gest{animation:gs 1s ease-in-out infinite alternate}
 @keyframes gs{to{transform:rotate(-40deg)}}
-.scene .fan{transform-origin:50% 100%;animation:jump 1.4s ease-in-out infinite}
-.scene.me .fan,.scene.ai .fan{animation-duration:.55s}
-@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.scene .fan{transform-origin:50% 100%}
+.scene.me .fan{animation:swayc 2.6s ease-in-out infinite}
+@keyframes swayc{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 .scene .lite{animation:fl .8s infinite}
 .scene .spot{transform-origin:50% 0;animation:sweep 7s ease-in-out infinite}
 @keyframes sweep{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
