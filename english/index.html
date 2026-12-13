@@ -295,7 +295,7 @@ details.mc summary small{color:var(--amber);font-weight:600;white-space:nowrap}
   <div class="row"><label for="sName">你的名字或藝名<small>念稿和 AI 會這樣叫你</small></label><input type="text" id="sName" autocomplete="off"></div>
   <div class="row"><label for="sLevel">AI 說話的難度</label><select id="sLevel"><option value="easy">入門</option><option value="mid">中級</option><option value="hard">進階</option></select></div>
   <div class="row"><label for="sTips">每句提醒更自然的說法</label><input type="checkbox" class="sw" id="sTips"></div>
-  <div class="row"><label for="sTipV">提醒也用講的<small>對方先說「You could also say…」再接著聊</small></label><input type="checkbox" class="sw" id="sTipV"></div>
+  <div class="row"><label for="sTipV">提醒也用講的<small>先用中文說「你也可以這樣說」，再念英文和說明</small></label><input type="checkbox" class="sw" id="sTipV"></div>
   <div class="row"><label for="sZh">自動顯示中文翻譯<small>關掉時，按「中文」才看</small></label><input type="checkbox" class="sw" id="sZh"></div>
   <div class="row"><label for="sRate">AI 說話速度</label><select id="sRate"><option value="0.8">慢</option><option value="0.92">稍慢</option><option value="1">正常</option><option value="1.1">稍快</option></select></div>
   <div class="row"><label for="sGap">說完停幾秒算一句<small>常想很久再接下去，就調長一點</small></label><select id="sGap"><option value="1.2">1.2 秒</option><option value="1.6">1.6 秒</option><option value="2.2">2.2 秒</option><option value="3">3 秒</option></select></div>
@@ -885,11 +885,11 @@ function pickVoice(lang) {
   let vs = [];
   try { vs = speechSynthesis.getVoices(); } catch (e) {}
   const n = s => String(s || '').toLowerCase().replace('_', '-'), w = n(lang);
-  const same = vs.filter(v => n(v.lang) === w), en = vs.filter(v => n(v.lang).startsWith('en'));
+  const same = vs.filter(v => n(v.lang) === w), en = vs.filter(v => n(v.lang).startsWith(w.slice(0, 2)));
   const good = a => a.find(v => /natural|neural|premium|enhanced|google/i.test(v.name)) || a[0];
   return good(same) || good(en) || null;
 }
-function devSpeak(text, rate) {
+function devSpeak(text, rate, lang) {
   return new Promise(res => {
     let done = false, seen = false, iv = null;
     const t0 = Date.now();
@@ -897,8 +897,8 @@ function devSpeak(text, rate) {
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = P.voice; u.rate = rate;
-      const v = pickVoice(P.voice);
+      u.lang = lang || P.voice; u.rate = rate;
+      const v = pickVoice(lang || P.voice);
       if (v) u.voice = v;
       u.onend = u.onerror = fin;
       speechSynthesis.speak(u);
@@ -912,7 +912,7 @@ function devSpeak(text, rate) {
   });
 }
 let speakTok = 0, muteUntil = 0;
-async function sayNow(x, text, rate) {
+async function sayNow(x, text, rate, lang) {
   if (!hasVoice || !text) return;
   const tok = ++speakTok, prev = speakingId;
   speakingId = x.id;
@@ -920,7 +920,7 @@ async function sayNow(x, text, rate) {
   if (x.who === 'ai') updMsg(x);
   dropUtterance();
   renderStatus();
-  try { await devSpeak(text, rate); }
+  try { await devSpeak(text, rate, lang); }
   finally {
     if (tok === speakTok) {
       speakingId = null;
@@ -1237,17 +1237,19 @@ async function learnerTurn(inp) {
     if (reply) {
       const x = addMsg({who: 'ai', text: reply, zh: String(o.reply_zh || '').trim()});
       updMsg(x);
-      // the partner first says the more natural way out loud, a little slower, then carries on with the reply
-      const coach = P.tips && P.tipVoice && me.better
-        ? (english ? ['You could also say: ', 'Another way to say it: ', 'A more natural way is: '][chat.turns % 3] : 'In English, you can say: ') + me.better
-        : '';
+      // the coach first says the more natural way, in Chinese with the English phrase in the middle, then the partner carries on
+      const coach = P.tips && P.tipVoice && me.better ? [
+        ['zh-TW', english ? ['你也可以這樣說', '更自然的說法是', '換個說法'][chat.turns % 3] : '這句英文可以說', 1.05],
+        [P.voice, me.better, Math.max(0.7, +P.rate * 0.85)],
+        me.note ? ['zh-TW', me.note, 1.05] : null
+      ].filter(Boolean) : [];
       (async () => {
-        if (coach) {
-          const t = speakTok;
-          await sayNow(x, coach, Math.max(0.7, +P.rate * 0.88));
-          if (speakTok !== t + 1 || !chat || !chat.msgs.includes(x)) return;   // cut short by a tap: don't keep talking
-          await new Promise(r => setTimeout(r, 350));
-          if (speakTok !== t + 1) return;
+        const t0 = speakTok;
+        for (let k = 0; k < coach.length; k++) {
+          await sayNow(x, coach[k][1], coach[k][2], coach[k][0]);
+          if (speakTok !== t0 + k + 1 || !chat || !chat.msgs.includes(x)) return;   // cut short by a tap: don't keep talking
+          await new Promise(r => setTimeout(r, 250));
+          if (speakTok !== t0 + k + 1) return;
         }
         sayNow(x, x.text, +P.rate);
       })();
