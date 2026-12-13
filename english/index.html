@@ -236,6 +236,16 @@ details.mc summary small{color:var(--amber);font-weight:600;white-space:nowrap}
 .pdots i.d{background:var(--mint)}.pdots i.c{background:var(--amber)}
 .row2{display:flex;gap:8px}.row2 .big{flex:1;margin:6px 0}
 .big.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.karaoke{background:#0b0a12;border:2px solid var(--line);border-radius:18px;padding:10px 14px;margin:4px 0 10px;max-height:230px;overflow-y:auto}
+.kl{position:relative;padding:7px 0;font-size:18px;line-height:1.4;color:#8d88a3;transition:color .2s,font-size .2s}
+.kl .kp{position:absolute;left:0;bottom:2px;height:3px;width:0;background:var(--amber);border-radius:2px}
+.kl.on{color:#fff;font-size:22px;font-weight:700}
+.kl.past{color:#5d5873}.kl.past .kp{opacity:0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--amber);color:var(--amber)}
+.chip button{width:28px;height:28px;border-radius:50%;background:var(--card2);font-size:16px;line-height:1}
+.count{text-align:center;font-size:40px;font-weight:800;color:var(--amber);min-height:20px;margin:0}
 .pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;font-weight:800;color:var(--amber);pointer-events:none;z-index:11;animation:up 1.4s ease-out forwards;text-shadow:0 2px 12px rgba(0,0,0,.6);white-space:nowrap}
 @keyframes up{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
 </style>
@@ -383,11 +393,6 @@ const TITLES = [
   [6000, '⭐', '世界巡演歌手兼主持人', '用英文接受訪問、巡迴演出和主持'],
   [8500, '🏆', '傳奇巨星', '用英文跟世界各地的觀眾互動'],
   [12000, '👑', '天王級歌手兼金牌主持', '英文舞台、訪問、主持全都難不倒']
-];
-const SONG_TIERS = [
-  {name:'暖身：慢歌、字少', min:0, songs:['Let It Be','Yesterday','Count On Me','Perfect','Can\'t Help Falling in Love']},
-  {name:'駐唱必備：中速抒情', min:2, songs:['Someone Like You','All of Me','Just the Way You Are','A Thousand Years','Shallow']},
-  {name:'高手：快、連音多', min:4, songs:['Shape of You','Thinking Out Loud','Uptown Funk','Billie Jean','Bohemian Rhapsody']}
 ];
 const LEVELS = {easy:'Use very simple, common words and short sentences (A2 level). Speak clearly.',
                 mid:'Use natural everyday English at about B1–B2 level, with common idioms now and then.',
@@ -581,7 +586,7 @@ function wordsUsed(m, heard) {
 }
 
 // ---------- saved state ----------
-const P = {name:'CD', level:'mid', tips:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
+const P = {name:'CD', guide:true, transpose:0, tempo:1, level:'mid', tips:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
 try { Object.assign(P, JSON.parse(localStorage.getItem('eng-set') || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('eng-set', JSON.stringify(P)); } catch (e) {} };
 const G = {fans:0, stars:{}, cards:[], streak:0, last:'', songs:{}, turns:0};
@@ -945,6 +950,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- microphone ----------
 // talk: cut each utterance on a pause and send it; sing: record everything until stopped (max 45 s)
+let singEC = false, singMax = 45000;
 let recOn = false, recMode = 'talk', actx = null, src = null, proc = null, stream = null, rate = 16000, vad = null, singBuf = [], singT0 = 0, level = 0;
 function recStart(mode) {
   if (!canRec) { toast('這個瀏覽器不能錄音，請用打字'); return; }
@@ -957,7 +963,7 @@ function recStart(mode) {
   keepAwake();
   renderStatus();
   const sing = mode === 'sing';
-  navigator.mediaDevices.getUserMedia({audio: {echoCancellation: !sing, noiseSuppression: !sing, autoGainControl: true, channelCount: 1}})
+  navigator.mediaDevices.getUserMedia({audio: {echoCancellation: !sing || singEC, noiseSuppression: !sing, autoGainControl: true, channelCount: 1}})
     .then(st => {
       if (!recOn || !actx) { st.getTracks().forEach(t => t.stop()); return; }
       stream = st; rate = actx.sampleRate;
@@ -1002,10 +1008,10 @@ function onFrame(x) {
     const el = $('singMeter');
     if (el) el.style.width = Math.min(100, rms * 600) + '%';
     const scn = document.querySelector('#stageBox .scene');
-    if (scn) scn.classList.toggle('me', rms > 0.02);
+    if (scn && !band) scn.classList.toggle('me', rms > 0.02);
     const tl = $('singTime');
-    if (tl) tl.textContent = Math.floor((Date.now() - singT0) / 1000) + ' / ' + (view === 'script' ? 25 : 45) + ' 秒';
-    if (singBuf.length * fms >= (view === 'script' ? 25000 : 45000)) recStop(false);
+    if (tl) tl.textContent = Math.floor((Date.now() - singT0) / 1000) + ' / ' + (view === 'script' ? 25 : Math.round(singMax / 1000)) + ' 秒';
+    if (singBuf.length * fms >= (view === 'script' ? 25000 : singMax)) recStop(false);
     return;
   }
   v.hist.push(rms);
@@ -1341,7 +1347,7 @@ function renderScriptRec() {
   if (scr.busy) { box.innerHTML = '<p class="note" style="text-align:center">🎧 評審正在聽…</p><div style="text-align:center"><span class="dots"><i></i><i></i><i></i></span></div>'; return; }
   if (recOn && recMode === 'sing') box.innerHTML = '<div class="meter"><i id="singMeter"></i></div><p class="note" id="singTime" style="text-align:center">0 / 25 秒</p><button class="big rec" id="rdBtn">⏹ 念完了</button>';
   else box.innerHTML = `<button class="big" id="rdBtn">🎙️ ${scr.last ? '再念一次' : '開始念'}</button>`;
-  $('rdBtn').onclick = () => { unlock(); if (recOn) recStop(false); else { stopSpeak(); recStart('sing'); } };
+  $('rdBtn').onclick = () => { unlock(); if (recOn) recStop(false); else { stopSpeak(); singEC = false; recStart('sing'); } };
 }
 function renderScriptResult() {
   const r = scr.last, i = scr.idx, end = i === scr.lines.length - 1;
@@ -1422,92 +1428,306 @@ function scriptSettle() {
 }
 
 // ---------- singing stage ----------
+// ---------- singing stage: public-domain songs with built-in lyrics and a backing band played on the phone ----------
+// n: melody "pitch:beats" (R = rest); c: chords "name:beats". Every line's notes and chords add up to the same number of beats.
+const SONGS = [
+  {id:'bday', tier:0, title:'Happy Birthday to You', zh:'生日快樂歌：餐廳慶生必備', bpm:96, meter:3, lines:[
+    {t:'Happy birthday to you', n:'G4:.75 G4:.25 A4:1 G4:1 C5:1 B4:2', c:'C:1 C:3 G:2'},
+    {t:'Happy birthday to you', n:'G4:.75 G4:.25 A4:1 G4:1 D5:1 C5:2', c:'G:1 G:3 C:2'},
+    {t:'Happy birthday, dear friend', n:'G4:.75 G4:.25 G5:1 E5:1 C5:1 B4:1 A4:2', c:'C:1 C:3 F:3'},
+    {t:'Happy birthday to you!', n:'F5:.75 F5:.25 E5:1 C5:1 D5:1 C5:3', c:'F:1 C:2 G:1 C:3'}]},
+  {id:'jingle', tier:0, title:'Jingle Bells', zh:'聖誕節駐唱的開場歌', bpm:120, meter:4, lines:[
+    {t:'Jingle bells, jingle bells', n:'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2', c:'C:8'},
+    {t:'Jingle all the way', n:'E4:1 G4:1 C4:1.5 D4:.5 E4:4', c:'C:8'},
+    {t:'Oh what fun it is to ride in a', n:'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5', c:'F:4 C:4'},
+    {t:'one-horse open sleigh, hey!', n:'E4:1 D4:1 D4:1 E4:1 D4:2 G4:2', c:'D7:4 G7:4'},
+    {t:'Jingle bells, jingle bells', n:'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2', c:'C:8'},
+    {t:'Jingle all the way', n:'E4:1 G4:1 C4:1.5 D4:.5 E4:4', c:'C:8'},
+    {t:'Oh what fun it is to ride in a', n:'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5', c:'F:4 C:4'},
+    {t:'one-horse open sleigh!', n:'G4:1 G4:1 F4:1 D4:1 C4:4', c:'G7:4 C:4'}]},
+  {id:'xmas', tier:0, title:'We Wish You a Merry Christmas', zh:'聖誕節帶全場一起唱', bpm:132, meter:3, lines:[
+    {t:'We wish you a merry Christmas', n:'D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 E4:1', c:'G:1 G:2 C:3'},
+    {t:'We wish you a merry Christmas', n:'E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 D4:1', c:'C:1 A7:2 D:3'},
+    {t:'We wish you a merry Christmas', n:'D4:1 B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1', c:'D:1 B7:2 Em:3'},
+    {t:'and a happy New Year!', n:'D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:3', c:'C:2 D:2 G:3'}]},
+  {id:'saints', tier:0, title:'When the Saints Go Marching In', zh:'爵士名曲，最適合帶動觀眾', bpm:132, meter:4, lines:[
+    {t:'Oh when the saints', n:'C4:1 E4:1 F4:1 G4:5', c:'C:8'},
+    {t:'go marching in', n:'C4:1 E4:1 F4:1 G4:5', c:'C:8'},
+    {t:'Oh when the saints go marching in', n:'C4:1 E4:1 F4:1 G4:2 E4:2 C4:2 E4:2 D4:5', c:'C:12 G:4'},
+    {t:'Oh Lord, I want to be in that number', n:'R:1 E4:1 E4:1 D4:1 C4:3 C4:1 E4:2 G4:2 G4:1 F4:4', c:'C:9 C7:4 F:4'},
+    {t:'when the saints go marching in', n:'E4:1 F4:1 G4:2 E4:2 C4:2 D4:2 C4:6', c:'C:4 G:4 C:8'}]},
+  {id:'bonnie', tier:1, title:'My Bonnie Lies over the Ocean', zh:'蘇格蘭民謠，抒情好入門', bpm:120, meter:3, lines:[
+    {t:'My Bonnie lies over the ocean', n:'G4:1 E5:1.5 D5:.5 C5:1 D5:1 C5:1 A4:1 G4:1 E4:3', c:'C:1 C:3 F:3 C:4'},
+    {t:'My Bonnie lies over the sea', n:'G4:1 E5:1.5 D5:.5 C5:1 C5:1 B4:1 C5:1 D5:5', c:'C:1 C:3 D7:3 G:5'},
+    {t:'My Bonnie lies over the ocean', n:'G4:1 E5:1.5 D5:.5 C5:1 D5:1 C5:1 A4:1 G4:1 E4:3', c:'C:1 C:3 F:3 C:4'},
+    {t:'Oh bring back my Bonnie to me', n:'G4:1 A4:1.5 D5:.5 C5:1 B4:1 A4:1 B4:1 C5:5', c:'C:1 F:3 G7:3 C:5'}]},
+  {id:'susanna', tier:1, title:'Oh! Susanna', zh:'輕快的美國民謠，練咬字', bpm:116, meter:4, lines:[
+    {t:'I come from Alabama with my banjo on my knee', n:'C4:.5 D4:.5 E4:.5 G4:.5 G4:.75 A4:.25 G4:.5 E4:.5 C4:.75 D4:.25 E4:.5 E4:.5 D4:.5 C4:.5 D4:2', c:'C:5 G:4'},
+    {t:'I\'m going to Louisiana, my true love for to see', n:'C4:.5 D4:.5 E4:.5 G4:.5 G4:.75 A4:.25 G4:.5 E4:.5 C4:.75 D4:.25 E4:.5 E4:.5 D4:.5 D4:.5 C4:2', c:'C:5 G:2 C:2'},
+    {t:'Oh, Susanna, oh don\'t you cry for me', n:'F4:1 F4:1 A4:2 G4:.5 G4:.5 E4:.5 C4:.5 D4:2', c:'F:4 C:2 G:2'},
+    {t:'For I come from Alabama with my banjo on my knee', n:'C4:.5 D4:.5 E4:.5 G4:.5 G4:.75 A4:.25 G4:.5 E4:.5 C4:.75 D4:.25 E4:.5 E4:.5 D4:.5 D4:.5 C4:2', c:'C:5 G:2 C:2'}]},
+  {id:'aura', tier:1, title:'Aura Lee', zh:'1861 年的情歌，旋律很溫柔', bpm:84, meter:4, lines:[
+    {t:'As the blackbird in the spring', n:'G4:1 C5:1 B4:1 C5:1 D5:1 A4:1 D5:2', c:'C:4 D7:4'},
+    {t:'\'Neath the willow tree', n:'C5:1 B4:1 A4:1 B4:1 C5:4', c:'G7:4 C:4'},
+    {t:'Sat and piped, I heard him sing', n:'G4:1 C5:1 B4:1 C5:1 D5:1 A4:1 D5:2', c:'C:4 D7:4'},
+    {t:'Sing of Aura Lee', n:'C5:1 B4:1 A4:1 B4:1 C5:4', c:'G7:4 C:4'},
+    {t:'Aura Lee, Aura Lee, maid of golden hair', n:'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 D5:1 C5:1 D5:1 E5:4', c:'E7:4 Am:4 C7:4 F:4'},
+    {t:'Sunshine came along with thee', n:'G4:1 C5:1 B4:1 C5:1 D5:1 A4:1 D5:2', c:'C:4 D7:4'},
+    {t:'and swallows in the air', n:'C5:1 B4:1 A4:1 B4:.5 B4:.5 C5:4', c:'G7:4 C:4'}]},
+  {id:'silent', tier:1, title:'Silent Night', zh:'平安夜，飯店晚宴最常點', bpm:96, meter:3, lines:[
+    {t:'Silent night, holy night', n:'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3', c:'C:12'},
+    {t:'All is calm, all is bright', n:'D5:2 D5:1 B4:3 C5:2 C5:1 G4:3', c:'G:6 C:6'},
+    {t:'Round yon virgin mother and child', n:'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3', c:'F:6 C:6'},
+    {t:'Holy infant so tender and mild', n:'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3', c:'F:6 C:6'},
+    {t:'Sleep in heavenly peace', n:'D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3', c:'G:6 C:6'},
+    {t:'Sleep in heavenly peace', n:'C5:1.5 G4:.5 E4:1 G4:1.5 F4:.5 D4:1 C4:6', c:'C:3 G7:3 C:6'}]},
+  {id:'grace', tier:2, title:'Amazing Grace', zh:'長音多，練氣息和咬字', bpm:76, meter:3, lines:[
+    {t:'Amazing grace, how sweet the sound', n:'D4:1 G4:2 B4:.5 G4:.5 B4:2 A4:1 G4:2 E4:1 D4:2', c:'G:1 G:3 G:3 C:3 G:2'},
+    {t:'That saved a wretch like me', n:'D4:1 G4:2 B4:.5 G4:.5 B4:2 A4:1 D5:5', c:'G:1 G:3 Em:3 D:5'},
+    {t:'I once was lost, but now am found', n:'B4:1 D5:2 B4:.5 D5:.5 B4:2 A4:1 G4:2 E4:1 D4:2', c:'G:1 G:3 G:3 C:3 G:2'},
+    {t:'Was blind, but now I see', n:'D4:1 G4:2 B4:.5 G4:.5 B4:2 A4:1 G4:5', c:'G:1 G:3 D:3 G:5'}]},
+  {id:'auld', tier:2, title:'Auld Lang Syne', zh:'跨年夜一定會唱', bpm:84, meter:4, lines:[
+    {t:'Should auld acquaintance be forgot and never brought to mind?', n:'D4:1 G4:1.5 G4:.5 G4:1 B4:1 A4:1.5 G4:.5 A4:1 B4:1 G4:1.5 G4:.5 B4:1 D5:1 E5:3', c:'G:1 G:4 D:4 G:4 C:3'},
+    {t:'Should auld acquaintance be forgot, and days of auld lang syne?', n:'E5:1 D5:1.5 B4:.5 B4:1 G4:1 A4:1.5 G4:.5 A4:1 B4:.5 A4:.5 G4:1.5 E4:.5 E4:1 D4:1 G4:3', c:'C:1 G:4 D:4 Em:4 G:3'}]}
+];
+const SONG_TIERS = [
+  {name:'暖身：簡單好上口', min:0}, {name:'駐唱必備：抒情經典', min:2}, {name:'高手：長音、轉音', min:4}
+];
+const NOTE_I = {C:0, D:2, E:4, F:5, G:7, A:9, B:11};
+function midiOf(p) {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(p);
+  if (!m) return null;
+  return 12 * (+m[3] + 1) + NOTE_I[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+}
+function chordTones(name) {
+  const m = /^([A-G])([#b]?)(m?)(7?)$/.exec(name);
+  if (!m) return [48, 52, 55];
+  const r = 48 + NOTE_I[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  const t = [r, r + (m[3] ? 3 : 4), r + 7];
+  if (m[4]) t.push(r + 10);
+  return t;
+}
+function parseSong(song) {
+  let beat = 0;
+  const lines = song.lines.map(l => {
+    const start = beat;
+    const notes = l.n.trim().split(/\s+/).map(x => { const [p, d] = x.split(':'); const n = {p, m: p === 'R' ? null : midiOf(p), at: beat, d: +d}; beat += +d; return n; });
+    const end = beat;
+    let cb = start;
+    const chords = l.c.trim().split(/\s+/).map(x => { const [p, d] = x.split(':'); const c = {p, at: cb, d: +d}; cb += +d; return c; });
+    return {t: l.t, start, end, notes, chords};
+  });
+  return {lines, beats: beat};
+}
+
+// the band: a soft piano-like comp, a bass, and an optional guide melody, all scheduled with Web Audio
+let band = null;
+function bandStop() {
+  if (!band) return;
+  const b = band; band = null;
+  cancelAnimationFrame(b.raf);
+  clearTimeout(b.endT);
+  try { b.master.gain.setTargetAtTime(0, b.ctx.currentTime, 0.05); } catch (e) {}
+  setTimeout(() => { try { b.ctx.close(); } catch (e) {} }, 300);
+}
+function bandStart(song, o, onEnd) {
+  bandStop();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { toast('這個瀏覽器不能播伴奏'); return null; }
+  const ctx = new AC();
+  try { ctx.resume(); } catch (e) {}
+  const P0 = parseSong(song), spb = 60 / (song.bpm * o.tempo), tr = o.transpose;
+  const master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+  const comp = ctx.createDynamicsCompressor(); comp.connect(master);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(comp);
+  const hz = m => 440 * Math.pow(2, (m + tr - 69) / 12);
+  const tone = (m, t, d, type, vol, out, att, rel) => {
+    const os = ctx.createOscillator(), g = ctx.createGain();
+    os.type = type; os.frequency.value = hz(m);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (att || 0.01));
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.35), t + Math.min(d, 0.5));
+    g.gain.setTargetAtTime(0.0001, t + d, rel || 0.08);
+    os.connect(g); g.connect(out || lp);
+    os.start(t); os.stop(t + d + 0.6);
+  };
+  const click = (t, hi) => { const os = ctx.createOscillator(), g = ctx.createGain(); os.frequency.value = hi ? 1600 : 1100; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); os.connect(g); g.connect(master); os.start(t); os.stop(t + 0.1); };
+  const t0 = ctx.currentTime + 0.35, count = song.meter;
+  for (let i = 0; i < count; i++) click(t0 + i * spb, i === 0);
+  const s0 = t0 + count * spb;
+  P0.lines.forEach(L => {
+    L.chords.forEach(c => {
+      const tones = chordTones(c.p);
+      tone(tones[0] - 12, s0 + c.at * spb, c.d * spb * 0.95, 'sine', 0.32, comp, 0.01, 0.1);     // bass holds the chord
+      for (let b = 0; b < c.d; b++) {                                                           // the piano comps on each beat
+        const t = s0 + (c.at + b) * spb, first = ((c.at + b) % song.meter) === 0;
+        tones.forEach(m => tone(m + 12, t, spb * 0.9, 'triangle', first ? 0.07 : 0.045));
+      }
+    });
+    if (o.guide) L.notes.forEach(n => { if (n.m != null) { tone(n.m, s0 + n.at * spb, n.d * spb * 0.92, 'triangle', 0.16, comp, 0.02, 0.06); tone(n.m + 12, s0 + n.at * spb, n.d * spb * 0.92, 'sine', 0.04, comp, 0.02, 0.06); } });
+  });
+  const total = s0 + P0.beats * spb;
+  band = {ctx, master, s0, spb, P: P0, raf: 0, endT: 0, total};
+  const me = band;
+  const tick = () => {
+    if (band !== me) return;
+    const beat = (ctx.currentTime - s0) / spb;
+    o.onBeat && o.onBeat(beat, P0);
+    me.raf = requestAnimationFrame(tick);
+  };
+  tick();
+  me.endT = setTimeout(() => { if (band === me) { bandStop(); onEnd && onEnd(); } }, (total - ctx.currentTime) * 1000 + 600);
+  return band;
+}
+
 function renderSongs() {
   const ti = titleIdx(G.fans);
-  let h = '<p class="note">挑一首英文歌，對著手機清唱或彈唱一段（最多 45 秒）。AI 會幫你的發音、咬字、節奏、感情打分，唱不清楚的字會變成「怪獸」，下次唱對就打倒它。</p>';
-  SONG_TIERS.forEach(t => {
+  let h = '<p class="note">內建的經典英文歌：歌詞跟著伴奏一句一句亮，像 KTV 一樣。開「導唱」會有旋律帶你唱。唱完 AI 幫你的發音、咬字、音準、節奏、感情打分，唱不清楚的字變成「怪獸」。戴耳機唱，評分最準。</p>';
+  SONG_TIERS.forEach((t, k) => {
     const lock = ti < t.min;
-    h += `<div class="tier"><h3>${lock ? '🔒 ' : ''}${esc(t.name)}<small>${lock ? `升到 LV ${t.min + 1} 解鎖` : ''}</small></h3><div class="songs">` +
-      t.songs.map(s => { const b = G.songs[s]; return `<button class="song" data-song="${esc(s)}" ${lock ? 'disabled style="opacity:.45"' : ''}>${esc(s)}${b ? `<span class="bs">${b.grade} ${b.best}</span>` : ''}</button>`; }).join('') + '</div></div>';
+    h += `<div class="tier"><h3>${lock ? '🔒 ' : ''}${esc(t.name)}<small>${lock ? `升到 LV ${t.min + 1} 解鎖` : ''}</small></h3>` +
+      SONGS.filter(s => s.tier === k).map(s => { const b = G.songs[s.title]; return `<button class="node${lock ? ' lock' : ''}" data-song="${s.id}" ${lock ? 'aria-disabled="true"' : ''} style="padding:10px 12px"><span class="em" style="width:40px;height:40px;font-size:22px">${lock ? '🔒' : '🎵'}</span><span class="tx"><b>${esc(s.title)}</b><small>${esc(s.zh)}</small></span><span class="st">${b ? b.grade + ' ' + b.best : ''}</span></button>`; }).join('') + '</div>';
   });
-  const own = Object.keys(G.songs).filter(s => !SONG_TIERS.some(t => t.songs.includes(s)));
-  if (own.length) h += '<div class="tier"><h3>你唱過的其他歌</h3><div class="songs">' + own.map(s => `<button class="song" data-song="${esc(s)}">${esc(s)}<span class="bs">${G.songs[s].grade} ${G.songs[s].best}</span></button>`).join('') + '</div></div>';
-  h += '<div class="tier"><h3>唱自己選的歌</h3><input class="inp" id="ownSong" placeholder="輸入英文歌名，例如 Hallelujah"><button class="big" id="ownGo">選這首</button></div>';
+  const own = Object.keys(G.songs).filter(s => !SONGS.some(x => x.title === s));
+  h += '<div class="tier"><h3>清唱自己選的歌<small>沒有伴奏，自己貼歌詞</small></h3>' +
+    (own.length ? '<div class="songs">' + own.map(s => `<button class="song" data-own="${esc(s)}">${esc(s)}${G.songs[s].best ? `<span class="bs">${G.songs[s].grade} ${G.songs[s].best}</span>` : ''}</button>`).join('') + '</div>' : '') +
+    '<input class="inp" id="ownSong" placeholder="輸入英文歌名"><button class="big sec" id="ownGo">選這首清唱</button></div>';
   $('tabBody').innerHTML = h;
-  $('tabBody').querySelectorAll('[data-song]').forEach(b => b.onclick = () => openSong(b.dataset.song));
-  $('ownGo').onclick = () => { const s = $('ownSong').value.trim(); if (s) openSong(s); else $('ownSong').focus(); };
+  $('tabBody').querySelectorAll('[data-song]').forEach(b => b.onclick = () => {
+    if (b.getAttribute('aria-disabled')) { toast('升級後解鎖'); return; }
+    openSong(b.dataset.song);
+  });
+  $('tabBody').querySelectorAll('[data-own]').forEach(b => b.onclick = () => openSong(null, b.dataset.own));
+  $('ownGo').onclick = () => { const s = $('ownSong').value.trim(); if (s) openSong(null, s); else $('ownSong').focus(); };
 }
-function openSong(song) {
+function openSong(id, ownTitle) {
   if (!GKEY) { openSettings(); toast('先貼上 Gemini 金鑰'); return; }
   unlock(); stopAll();
+  const so = id ? SONGS.find(s => s.id === id) : null;
+  const title = so ? so.title : ownTitle;
   view = 'sing';
-  sing = {song, lyrics: (G.songs[song] && G.songs[song].lyrics) || '', result: null, monsters: (G.songs[song] && G.songs[song].monsters) || [], busy: false};
+  sing = {so, song: title, lyrics: so ? so.lines.map(l => l.t).join('\n') : ((G.songs[title] && G.songs[title].lyrics) || ''), result: null,
+          monsters: (G.songs[title] && G.songs[title].monsters) || [], busy: false, mode: ''};
   $('foot').hidden = true; $('goals').hidden = true;
   $('stageBox').hidden = false;
   $('stageBox').innerHTML = sceneSVG(titleIdx(G.fans) >= 6 ? 'hotel' : titleIdx(G.fans) >= 4 ? 'stage' : 'bistro', titleIdx(G.fans) >= 4 ? 'micstand' : 'guitar');
-  setHead('🎶 ' + song, '唱一段，看看幾分', true);
+  setHead('🎶 ' + title, so ? '跟著伴奏唱，歌詞會一句一句亮' : '清唱一段，看看幾分', true);
   renderSing();
 }
 function renderSing() {
-  const b = G.songs[sing.song];
-  let h = `<div class="story">🎬 今晚的客人點了〈${esc(sing.song)}〉。準備好就按「開始唱」，唱一段副歌或主歌都可以，唱完按「唱完了」。</div>`;
-  if (b) h += `<p class="note">最佳成績：${b.grade}（${b.best} 分）· 唱過 ${b.times} 次</p>`;
+  const b = G.songs[sing.song], so = sing.so;
+  let h = `<div class="story">🎬 今晚的客人點了〈${esc(sing.song)}〉。${so ? '按「開始唱」，先數拍子，然後跟著亮起來的歌詞唱。' : '準備好就按「開始唱」，清唱一段，唱完按「唱完了」。'}</div>`;
+  if (b && b.best) h += `<p class="note">最佳成績：${b.grade}（${b.best} 分）· 唱過 ${b.times} 次</p>`;
+  if (so) {
+    h += `<div class="karaoke" id="kara">${so.lines.map((l, i) => `<div class="kl" data-l="${i}"><span class="kt">${esc(l.t)}</span><i class="kp"></i></div>`).join('')}</div>`;
+    h += `<div class="ctl"><button class="chip${P.guide ? ' on' : ''}" id="cGuide">🎹 導唱 ${P.guide ? '開' : '關'}</button>` +
+      `<span class="chip">Key <button id="kDn" aria-label="降 Key">−</button><b id="kVal">${P.transpose > 0 ? '+' : ''}${P.transpose}</b><button id="kUp" aria-label="升 Key">＋</button></span>` +
+      `<button class="chip${P.tempo < 1 ? ' on' : ''}" id="cTempo">${P.tempo < 1 ? '🐢 慢速' : '⏱ 原速'}</button></div>`;
+  } else {
+    h += `<details style="margin-top:12px" ${sing.lyrics ? '' : 'open'}><summary class="note" style="cursor:pointer">貼上歌詞（選填，評分會更準）</summary><textarea class="inp" id="lyr" placeholder="把你要唱的那一段歌詞貼在這裡">${esc(sing.lyrics)}</textarea></details>`;
+  }
   if (sing.monsters.length) h += '<h3 style="font-size:16px;margin:12px 0 6px">還沒打倒的怪獸</h3>' + sing.monsters.map((m, k) =>
     `<div class="mon"><span class="e">👾</span><div><b>${esc(m.word)}</b><small>${esc(m.tip)}</small></div><button class="tb" data-mw="${k}" aria-label="念出來" style="color:#ffc9c9"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('');
-  h += `<details style="margin-top:12px"><summary class="note" style="cursor:pointer">貼上歌詞（選填，評分會更準）</summary><textarea class="inp" id="lyr" placeholder="把你要唱的那一段歌詞貼在這裡">${esc(sing.lyrics)}</textarea></details>`;
   h += `<div id="recBox"></div><div id="resBox"></div>`;
   $('main').innerHTML = h;
   $('main').scrollTop = 0;
   $('main').querySelectorAll('[data-mw]').forEach(x => x.onclick = () => devSpeak(sing.monsters[+x.dataset.mw].word, 0.8));
-  $('lyr').oninput = e => { sing.lyrics = e.target.value; };
+  if ($('lyr')) $('lyr').oninput = e => { sing.lyrics = e.target.value; };
+  if (so) {
+    $('cGuide').onclick = () => { P.guide = !P.guide; saveSet(); if (!sing.mode) renderSing(); else toast('下一次唱的時候生效'); };
+    $('cTempo').onclick = () => { P.tempo = P.tempo < 1 ? 1 : 0.85; saveSet(); if (!sing.mode) renderSing(); else toast('下一次唱的時候生效'); };
+    $('kDn').onclick = () => { P.transpose = Math.max(-7, P.transpose - 1); saveSet(); $('kVal').textContent = (P.transpose > 0 ? '+' : '') + P.transpose; };
+    $('kUp').onclick = () => { P.transpose = Math.min(7, P.transpose + 1); saveSet(); $('kVal').textContent = (P.transpose > 0 ? '+' : '') + P.transpose; };
+  }
   renderSingRec();
   if (sing.result) renderResult();
+}
+function karaBeat(beat, P0) {
+  const kl = document.querySelectorAll('#kara .kl');
+  if (!kl.length) return;
+  P0.lines.forEach((L, i) => {
+    const el = kl[i];
+    const on = beat >= L.start - 0.6 && beat < L.end, past = beat >= L.end;
+    el.classList.toggle('on', on); el.classList.toggle('past', past);
+    if (on) {
+      el.querySelector('.kp').style.width = Math.max(0, Math.min(100, (beat - L.start) / (L.end - L.start) * 100)) + '%';
+      if (!el.dataset.seen) { el.dataset.seen = 1; el.scrollIntoView({block: 'center', behavior: 'smooth'}); }
+    }
+  });
+  const cd = $('countIn');
+  if (cd) cd.textContent = beat < 0 ? Math.ceil(-beat) : '';
+  const scn = document.querySelector('#stageBox .scene');
+  if (scn) scn.classList.toggle('me', beat >= 0);
+}
+function resetKara() {
+  document.querySelectorAll('#kara .kl').forEach(el => { el.classList.remove('on', 'past'); delete el.dataset.seen; el.querySelector('.kp').style.width = '0'; });
 }
 function renderSingRec() {
   const box = $('recBox');
   if (!box || view !== 'sing') return;
   if (sing.busy) { box.innerHTML = '<p class="note" style="text-align:center">🎧 評審正在聽…</p><div style="text-align:center"><span class="dots"><i></i><i></i><i></i></span></div>'; return; }
+  if (sing.mode === 'listen') {
+    box.innerHTML = '<p class="note" style="text-align:center" id="countIn"></p><button class="big sec" id="stopBtn">⏹ 停止試聽</button>';
+    $('stopBtn').onclick = () => { bandStop(); sing.mode = ''; resetKara(); renderSingRec(); };
+    return;
+  }
   if (recOn && recMode === 'sing') {
-    box.innerHTML = '<div class="meter"><i id="singMeter"></i></div><p class="note" id="singTime" style="text-align:center">0 / 45 秒</p><button class="big rec" id="singBtn">⏹ 唱完了</button>';
+    box.innerHTML = `<p class="count" id="countIn"></p><div class="meter"><i id="singMeter"></i></div><p class="note" id="singTime" style="text-align:center"></p><button class="big rec" id="singBtn">⏹ ${sing.so ? '停止並評分' : '唱完了'}</button>`;
   } else {
-    box.innerHTML = `<button class="big" id="singBtn">🎤 ${sing.result ? '再唱一次' : '開始唱'}</button>`;
+    box.innerHTML = `<div class="row2"><button class="big" id="singBtn">🎤 ${sing.result ? '再唱一次' : '開始唱'}</button>${sing.so ? '<button class="big sec" id="listenBtn">🎧 先聽一遍</button>' : ''}</div>`;
+    if ($('listenBtn')) $('listenBtn').onclick = () => {
+      unlock(); stopSpeak(); resetKara();
+      sing.mode = 'listen';
+      bandStart(sing.so, {guide: true, tempo: P.tempo, transpose: P.transpose, onBeat: karaBeat}, () => { sing.mode = ''; resetKara(); renderSingRec(); });
+      renderSingRec();
+    };
   }
   $('singBtn').onclick = () => {
     unlock();
-    if (recOn) recStop(false);
-    else { stopSpeak(); recStart('sing'); }
+    if (recOn) { bandStop(); recStop(false); return; }
+    stopSpeak(); resetKara();
+    if (sing.so) {
+      singEC = true;
+      const P0 = parseSong(sing.so), sec = (P0.beats + sing.so.meter) * 60 / (sing.so.bpm * P.tempo);
+      singMax = Math.min(110000, sec * 1000 + 4000);
+      recStart('sing');
+      sing.mode = 'sing';
+      bandStart(sing.so, {guide: P.guide, tempo: P.tempo, transpose: P.transpose, onBeat: karaBeat}, () => { setTimeout(() => { if (recOn && recMode === 'sing' && view === 'sing') recStop(false); }, 900); });
+    } else { singEC = false; singMax = 45000; recStart('sing'); }
   };
 }
 async function singDone() {
+  bandStop();
+  sing.mode = '';
   const frames = singBuf; singBuf = [];
   const r = rate;
   const sec = frames.length * 2048 / r;
-  if (sec < 5) { toast('唱太短了，至少唱 5 秒'); renderSingRec(); return; }
+  if (sec < 5) { toast('唱太短了，至少唱 5 秒'); resetKara(); renderSingRec(); return; }
   sing.busy = true; renderSingRec();
   let audio = '';
   try { audio = wav16(frames, r); } catch (e) { sing.busy = false; renderSingRec(); return; }
-  if (sing.lyrics.trim()) { G.songs[sing.song] = Object.assign(G.songs[sing.song] || {}, {lyrics: sing.lyrics.slice(0, 3000)}); saveG(); }
+  if (!sing.so && sing.lyrics.trim()) { G.songs[sing.song] = Object.assign(G.songs[sing.song] || {}, {lyrics: sing.lyrics.slice(0, 3000)}); saveG(); }
   const prev = sing.monsters.map(m => m.word);
   const prompt = [
     'You are a warm but honest vocal coach judging an English song for a Taiwanese singer (native Mandarin) who wants to sing English songs in restaurants with foreign guests.',
-    `The song: "${sing.song}". The audio is the learner singing part of it (maybe with a guitar).`,
-    sing.lyrics.trim() ? 'The learner says these are the lyrics they sang (use them to check the words):\n' + sing.lyrics.slice(0, 3000) : 'Use your knowledge of the song to judge which words they meant to sing, but do not write out the lyrics.',
+    `The song: "${sing.song}".` + (sing.so ? ' They sang along to a simple backing track (soft piano, bass' + (P.guide ? ' and a guide melody' : '') + ') that may be faintly audible; judge only the voice.' : ' They sang it a cappella or with a guitar.'),
+    sing.lyrics.trim() ? 'Lyrics:\n' + sing.lyrics.slice(0, 3000) : 'Use your knowledge of the song to judge which words they meant to sing, but do not write out the lyrics.',
     prev.length ? 'Words the learner mispronounced last time (check each: fixed or not): ' + prev.join(', ') : '',
-    'Judge only the singing in the clip. If there is no singing (silence, talking, noise), set "sang" to false.',
+    'Judge only the singing in the clip. If there is no singing (silence, talking, noise, only the backing track), set "sang" to false.',
     'Reply with JSON only:',
-    '{"sang": true, "pron": 0-100 English pronunciation of the sung words, "clarity": 0-100 how clear the words are to a native listener, "rhythm": 0-100 timing and flow of the words with the melody, "feel": 0-100 expression and emotion,',
+    '{"sang": true, "pron": 0-100 English pronunciation of the sung words, "clarity": 0-100 how clear the words are to a native listener, "pitch": 0-100 how in tune the singing is, "rhythm": 0-100 timing with the beat and melody, "feel": 0-100 expression and emotion,',
     ' "comment": "2 sentences in Traditional Chinese (Taiwan): what was good, and the one thing to improve",',
     ' "monsters": [up to 4 single words or short phrases sung unclearly or mispronounced: {"word": "the English word", "tip": "how to pronounce it, in Traditional Chinese, specific (e.g. th 要咬舌、結尾的 d 要輕輕發出、不要加母音)"}],',
     ' "fixed": [words from last time that are now sung correctly]}',
-    'Score fairly: a clear, confident amateur is around 70–85; reserve 90+ for near-native diction. Quote at most a few individual words of the lyrics.'
+    'Score fairly: a clear, confident amateur is around 70–85; reserve 90+ for near-native diction and secure pitch.'
   ].filter(Boolean).join('\n');
   try {
-    const o = await gemini([{text: prompt}, {inlineData: {mimeType: 'audio/wav', data: audio}}], 0.3, 45000);
+    const o = await gemini([{text: prompt}, {inlineData: {mimeType: 'audio/wav', data: audio}}], 0.3, 60000);
     sing.busy = false;
-    if (o.sang === false) { toast('沒聽到唱歌，再唱一次看看'); renderSingRec(); return; }
+    if (o.sang === false) { toast('沒聽到唱歌，再唱一次看看'); resetKara(); renderSingRec(); return; }
     const c = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
-    const sc = {pron: c(o.pron), clarity: c(o.clarity), rhythm: c(o.rhythm), feel: c(o.feel)};
-    const total = Math.round(sc.pron * 0.35 + sc.clarity * 0.3 + sc.rhythm * 0.2 + sc.feel * 0.15);
+    const sc = {pron: c(o.pron), clarity: c(o.clarity), pitch: c(o.pitch), rhythm: c(o.rhythm), feel: c(o.feel)};
+    const total = Math.round(sc.pron * 0.3 + sc.clarity * 0.2 + sc.pitch * 0.2 + sc.rhythm * 0.15 + sc.feel * 0.15);
     const grade = total >= 92 ? 'S' : total >= 82 ? 'A' : total >= 70 ? 'B' : total >= 55 ? 'C' : 'D';
     const fixedSet = new Set((o.fixed || []).map(w => String(w).toLowerCase().trim()));
     const killed = sing.monsters.filter(m => fixedSet.has(m.word.toLowerCase().trim()));
@@ -1519,30 +1739,28 @@ async function singDone() {
     G.songs[sing.song] = Object.assign(rec, {best: Math.max(rec.best || 0, total), grade: isBest ? grade : (rec.grade || grade), times: (rec.times || 0) + 1, monsters: sing.monsters});
     touchDay(); saveG();
     sing.result = {sc, total, grade, comment: String(o.comment || ''), killed, isBest};
-    const pts = Math.round(total / 4) + killed.length * 15 + (isBest && rec.times > 1 ? 10 : 0);
+    const pts = Math.round(total / 4) + killed.length * 15 + (isBest && rec.times > 1 ? 10 : 0) + (sing.so ? 5 : 0);
     renderSing();
     addFans(pts, killed.length ? `👾×${killed.length}` : '🎶');
     if (total >= 82) setTimeout(() => celebrate(40, true), 200);
     if (isBest && (rec.times || 0) > 1) setTimeout(() => toast('🏆 新的最佳成績！'), 1500);
   } catch (e) {
-    sing.busy = false; renderSingRec();
+    sing.busy = false; resetKara(); renderSingRec();
     toast(gemErr(e), 5000);
   }
 }
 function renderResult() {
   const r = sing.result;
-  const names = [['pron', '發音'], ['clarity', '咬字清楚'], ['rhythm', '節奏'], ['feel', '感情']];
+  const names = [['pron', '發音'], ['clarity', '咬字'], ['pitch', '音準'], ['rhythm', '節奏'], ['feel', '感情']].filter(([k]) => r.sc[k] != null);
   $('resBox').innerHTML = `<div class="score"><div class="g">${r.grade}</div><div class="n">${r.total} 分${r.isBest ? ' · 🏆 最佳' : ''}</div></div>` +
     names.map(([k, n]) => `<div class="sk"><span>${n}</span><div class="bar"><i style="width:${r.sc[k]}%"></i></div><span>${r.sc[k]}</span></div>`).join('') +
     `<p>${esc(r.comment)}</p>` +
     (r.killed.length ? '<h3 style="font-size:16px;margin:12px 0 6px">打倒的怪獸</h3>' + r.killed.map(m => `<div class="mon dead"><span class="e">💥</span><div><b>${esc(m.word)}</b><small>唱對了！</small></div></div>`).join('') : '');
-  const mons = $('main').querySelectorAll('.mon:not(.dead)');
-  if (mons.length) { mons[0].scrollIntoView({block: 'nearest'}); }
   $('resBox').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 
 // ---------- controls ----------
-function stopAll() { if (recOn) recStop(true); stopSpeak(); }
+function stopAll() { bandStop(); if (sing) sing.mode = ''; if (recOn) recStop(true); stopSpeak(); }
 $('mic').onclick = () => {
   unlock();
   if (recOn) { recStop(true); return; }
