@@ -295,6 +295,7 @@ details.mc summary small{color:var(--amber);font-weight:600;white-space:nowrap}
   <div class="row"><label for="sName">你的名字或藝名<small>念稿和 AI 會這樣叫你</small></label><input type="text" id="sName" autocomplete="off"></div>
   <div class="row"><label for="sLevel">AI 說話的難度</label><select id="sLevel"><option value="easy">入門</option><option value="mid">中級</option><option value="hard">進階</option></select></div>
   <div class="row"><label for="sTips">每句提醒更自然的說法</label><input type="checkbox" class="sw" id="sTips"></div>
+  <div class="row"><label for="sTipV">提醒也用講的<small>對方先說「You could also say…」再接著聊</small></label><input type="checkbox" class="sw" id="sTipV"></div>
   <div class="row"><label for="sZh">自動顯示中文翻譯<small>關掉時，按「中文」才看</small></label><input type="checkbox" class="sw" id="sZh"></div>
   <div class="row"><label for="sRate">AI 說話速度</label><select id="sRate"><option value="0.8">慢</option><option value="0.92">稍慢</option><option value="1">正常</option><option value="1.1">稍快</option></select></div>
   <div class="row"><label for="sGap">說完停幾秒算一句<small>常想很久再接下去，就調長一點</small></label><select id="sGap"><option value="1.2">1.2 秒</option><option value="1.6">1.6 秒</option><option value="2.2">2.2 秒</option><option value="3">3 秒</option></select></div>
@@ -586,7 +587,7 @@ function wordsUsed(m, heard) {
 }
 
 // ---------- saved state ----------
-const P = {name:'CD', guide:true, transpose:0, tempo:1, level:'mid', tips:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
+const P = {name:'CD', guide:true, transpose:0, tempo:1, level:'mid', tips:true, tipVoice:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
 try { Object.assign(P, JSON.parse(localStorage.getItem('eng-set') || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('eng-set', JSON.stringify(P)); } catch (e) {} };
 const G = {fans:0, stars:{}, cards:[], streak:0, last:'', songs:{}, turns:0};
@@ -1236,7 +1237,20 @@ async function learnerTurn(inp) {
     if (reply) {
       const x = addMsg({who: 'ai', text: reply, zh: String(o.reply_zh || '').trim()});
       updMsg(x);
-      sayNow(x, x.text, +P.rate);
+      // the partner first says the more natural way out loud, a little slower, then carries on with the reply
+      const coach = P.tips && P.tipVoice && me.better
+        ? (english ? ['You could also say: ', 'Another way to say it: ', 'A more natural way is: '][chat.turns % 3] : 'In English, you can say: ') + me.better
+        : '';
+      (async () => {
+        if (coach) {
+          const t = speakTok;
+          await sayNow(x, coach, Math.max(0.7, +P.rate * 0.88));
+          if (speakTok !== t + 1 || !chat || !chat.msgs.includes(x)) return;   // cut short by a tap: don't keep talking
+          await new Promise(r => setTimeout(r, 350));
+          if (speakTok !== t + 1) return;
+        }
+        sayNow(x, x.text, +P.rate);
+      })();
     } else renderStatus();
   } catch (e) {
     busy = false;
@@ -1786,13 +1800,14 @@ function closeSum() { $('sumSheet').hidden = true; if (pendingLv != null) { cons
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const sh = b.closest('.sheet'); if (sh.id === 'sumSheet') { keepAct = null; closeSum(); } else sh.hidden = true; });
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) { if (s.id === 'sumSheet') { keepAct = null; closeSum(); } else s.hidden = true; } }));
 function openSettings() {
-  $('sName').value = P.name; $('sLevel').value = P.level; $('sTips').checked = P.tips; $('sZh').checked = P.zh; $('sRate').value = P.rate; $('sGap').value = P.gap; $('sVoice').value = P.voice;
+  $('sName').value = P.name; $('sLevel').value = P.level; $('sTips').checked = P.tips; $('sTipV').checked = P.tipVoice; $('sZh').checked = P.zh; $('sRate').value = P.rate; $('sGap').value = P.gap; $('sVoice').value = P.voice;
   $('sKey').value = GKEY ? GKEY.slice(0, 6) + '…（已設定）' : '';
   $('setSheet').hidden = false;
 }
 $('moreBtn').onclick = openSettings;
 $('sName').onchange = e => { P.name = e.target.value.trim().slice(0, 30); saveSet(); };
 $('sLevel').onchange = e => { P.level = e.target.value; saveSet(); if (chat) { chat.level = P.level; saveChat(); } };
+$('sTipV').onchange = e => { P.tipVoice = e.target.checked; saveSet(); };
 $('sTips').onchange = e => { P.tips = e.target.checked; saveSet(); if (view === 'chat') renderChat(); };
 $('sZh').onchange = e => { P.zh = e.target.checked; saveSet(); if (view === 'chat') renderChat(); };
 $('sRate').onchange = e => { P.rate = e.target.value; saveSet(); };
