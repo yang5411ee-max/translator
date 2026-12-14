@@ -1501,12 +1501,15 @@ async function drillTurn(inp) {
       heard = inp.text; pass = score >= 80; tip = pass ? '' : '有幾個字沒打到，再對照一次';
     } else {
       const o = await gemini([{text: 'A Taiwanese learner of English (native Mandarin) is repeating this target sentence aloud after their teacher: "' + dm.target + '"\n' +
-        'Judge the audio for both the words and the pronunciation: every word should be there, and each word should be pronounced clearly enough that a native speaker understands it easily (a Taiwanese accent is fine; wrong sounds such as th/s, l/r, v/w, missing final consonants or extra vowels are not).\n' +
-        'Reply with JSON only: {"heard": "what they actually said", "score": 0-100 for how closely and clearly they said the target, "pass": true or false (true when score is about 70 or more), "tip": "if not passed, one short, specific tip in Traditional Chinese (Taiwan) on the main problem, naming the word and how to say it; otherwise \"\""}. ' +
+        'Check it word by word. A word is fine when a native English speaker would understand it easily, even with a Taiwanese accent. Only count a word as unclear when it is really hard to understand or clearly wrong (th said as s, l/r swapped, a missing final consonant that changes the word, an added vowel).\n' +
+        'Reply with JSON only: {"heard": "what they actually said", "missing": [target words they skipped], "unclear": [{"word": "...", "tip": "how to say it, in Traditional Chinese (Taiwan), specific"}]}. ' +
         'If there is no clear speech, use "" for heard.'}, {inlineData: {mimeType: 'audio/wav', data: inp.audio}}], 0.2);
       heard = String(o.heard || '').trim();
-      score = Math.max(0, Math.min(100, Math.round(+o.score || 0)));
-      pass = !!o.pass || score >= 75; tip = String(o.tip || '').trim();
+      const n = Math.max(1, wordsOf(dm.target).length);
+      const unclear = (o.unclear || []).filter(m => m && m.word), missing = (o.missing || []).filter(Boolean).length;
+      score = Math.max(0, Math.round(100 - (unclear.length + missing) / n * 130));
+      pass = score >= 80;
+      tip = unclear.length ? unclear.slice(0, 2).map(m => String(m.word) + '：' + String(m.tip || '')).join('；') : missing ? '有字漏掉了，每個字都要說到' : '';
     }
   } catch (e) {
     busy = false; renderStatus(); toast(gemErr(e), 5000); return;
@@ -1656,21 +1659,27 @@ async function scriptDone() {
     `Context: ${scr.m.story}`,
     prev.length ? 'Words they mispronounced on the last try: ' + prev.join(', ') : '',
     'Judge only the audio. If they did not read this line (silence, noise, something else), set "read" to false.',
+    'Go through the line word by word. A word counts as fine when a native English speaker would understand it easily, even with a clear Taiwanese accent. Only list a word as unclear when it is really hard to understand or clearly wrong (for example th said as s, l/r swapped, a missing final consonant that changes the word, an added vowel, wrong stress that makes it hard to recognise). Do not list words just because they are not native-like.',
     'Reply with JSON only:',
-    '{"read": true, "pron": 0-100 pronunciation, "flu": 0-100 fluency (smooth, natural linking and pauses, no hesitation), "energy": 0-100 stage presence (projection, confident host-like intonation and stress),',
-    ' "comment": "1–2 sentences in Traditional Chinese (Taiwan): what was good and one concrete tip (stress, linking, intonation)",',
-    ' "monsters": [up to 3 words from the line that were mispronounced or unclear: {"word": "the word as written in the line", "tip": "how to say it, in Traditional Chinese, specific"}],',
-    ' "zh": "the line translated into Traditional Chinese"}',
-    'Score fairly: a clear, confident learner is around 70–85; 90+ is near-native host delivery.'
+    '{"read": true, "missing": [words from the line they skipped], "unclear": [every unclear word: {"word": "the word as written in the line", "tip": "how to say it, in Traditional Chinese, specific"}],',
+    ' "flow": "smooth" | "some pauses" | "choppy", "voice": "confident" | "ok" | "quiet",',
+    ' "comment": "1–2 sentences in Traditional Chinese (Taiwan): first what was good, then one concrete tip",',
+    ' "zh": "the line translated into Traditional Chinese"}'
   ].filter(Boolean).join('\n');
   try {
     const o = await gemini([{text: prompt}, {inlineData: {mimeType: 'audio/wav', data: audio}}], 0.3, 30000);
     scr.busy = false;
     if (o.read === false) { toast('沒聽到你念這句，再念一次'); renderScriptRec(); return; }
-    const c = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
-    const sc = {pron: c(o.pron), flu: c(o.flu), energy: c(o.energy)};
-    const total = Math.round(sc.pron * 0.45 + sc.flu * 0.3 + sc.energy * 0.25);
-    const res = {total, sc, comment: String(o.comment || ''), monsters: (o.monsters || []).filter(m => m && m.word).slice(0, 3).map(m => ({word: String(m.word).slice(0, 40), tip: String(m.tip || '')})), zh: String(o.zh || '')};
+    // the score comes from counting words, which is steadier than asking the model for a number
+    const n = Math.max(1, wordsOf(line).length);
+    const unclear = (o.unclear || []).filter(m => m && m.word).map(m => ({word: String(m.word).slice(0, 40), tip: String(m.tip || '')}));
+    const missing = (o.missing || []).filter(Boolean).length;
+    const pron = Math.max(0, Math.round(100 - (unclear.length + missing) / n * 130));
+    const flu = {smooth: 96, 'some pauses': 84, choppy: 66}[o.flow] || 84;
+    const energy = {confident: 96, ok: 85, quiet: 70}[o.voice] || 85;
+    const sc = {pron, flu, energy};
+    const total = Math.round(pron * 0.6 + flu * 0.25 + energy * 0.15);
+    const res = {total, sc, comment: String(o.comment || ''), monsters: unclear.slice(0, 3), zh: String(o.zh || '')};
     const old = scr.best[scr.idx];
     const killed = old ? old.monsters.filter(m => !res.monsters.some(n => n.word.toLowerCase() === m.word.toLowerCase())).length : 0;
     let pts = old ? Math.max(2, Math.round((total - old.total) / 2)) + killed * 10 : Math.round(total / 5);
