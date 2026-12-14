@@ -316,7 +316,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 
 // ---------- the road: a singer-host's career, chapter by chapter ----------
 // type 'talk' (default): role-play conversation with three goals; type 'script': read host lines aloud, scored line by line
-const MISSIONS = [
+const S_MISSIONS = [
   {id:'busk', ch:'第一章 街頭起步', em:'🎸', scene:'street', prop:'guitar', name:'西門町街頭演出', place:'外國背包客停下來聽你唱',
    story:'你在西門町唱完一首歌，一位澳洲來的背包客 Mia 停下來拍手，走過來跟你說話。',
    role:'You are Mia, a backpacker from Australia, who stopped to listen to the learner busking in Ximending, Taipei. You loved the song. Chat after it: ask about them and their music, where you can hear more, and ask about the area.',
@@ -378,10 +378,10 @@ const MISSIONS = [
    role:'You are Max, a radio DJ in Melbourne interviewing the learner, a singer and host from Taiwan on a small tour. Ask lively interview questions one at a time: how they started singing and hosting, their influences, Taiwan\'s music scene, life on tour, what\'s next.',
    goals:[['說你怎麼開始唱歌或主持的','told how they started singing or hosting'],['介紹台灣的音樂或文化','introduced something about Taiwan\'s music or culture'],['跟聽眾說接下來的計畫','shared their plans or a message for the listeners']]}
 ];
-const FREE = {id:'free', em:'💬', scene:'cafe', prop:'', name:'自由聊天', place:'想聊什麼就聊什麼', story:'跟外國朋友 Sam 隨意聊天：音樂、吃的、生活、週末去哪玩。',
+const S_FREE = {id:'free', em:'💬', scene:'cafe', prop:'', name:'自由聊天', place:'想聊什麼就聊什麼', story:'跟外國朋友 Sam 隨意聊天：音樂、吃的、生活、週末去哪玩。',
   role:'You are Sam, a friendly American living in Taipei who loves music and food. Chat casually with the learner like a good friend.', goals:[]};
 
-const TITLES = [
+const S_TITLES = [
   [0,    '🎒', '街頭新人',         '剛開始開口說英文'],
   [150,  '🎸', '敢開口的街頭歌手',   '跟外國人打招呼、自我介紹'],
   [400,  '☕', '日常會話玩家',       '用英文日常聊天'],
@@ -401,7 +401,7 @@ const LEVELS = {easy:'Use very simple, common words and short sentences (A2 leve
 // ---------- stage scenes: original SVG drawings; the performer's outfit levels up with the title ----------
 const SKIN = '#f0c6a2', HAIR = '#1d1a1f';
 function outfit(ti) { return ti >= 7 ? 5 : ti >= 6 ? 4 : ti >= 5 ? 3 : ti >= 4 ? 2 : ti >= 2 ? 1 : 0; }
-const OUTFITS = [
+const S_OUTFITS = [
   {top:'#6b7280', in:'#4b5563', pants:'#2b3445', name:'帽T'},
   {top:'#3f63a6', in:'#f3f1ea', pants:'#22262f', name:'牛仔外套'},
   {top:'#26232b', in:'#c0392b', pants:'#1a1a1f', name:'皮衣'},
@@ -421,22 +421,23 @@ function performer(ti, prop, x) {
     : `<g class="wave">${sl('M19 -84 Q26 -64 22 -46')}</g>`;
   const guitar = prop === 'guitar' ? `<g transform="rotate(-28 0 -58)"><rect x="-4" y="-112" width="7" height="52" rx="2" fill="#5a3a1c"/><ellipse cx="0" cy="-48" rx="17" ry="20" fill="#c9792e"/><ellipse cx="0" cy="-60" rx="12" ry="12" fill="#c9792e"/><circle cx="0" cy="-50" r="5" fill="#3a2410"/></g>` : '';
   const phones = prop === 'headphones' ? `<path d="M-15 -104 Q0 -126 15 -104" stroke="#222" stroke-width="4" fill="none"/><rect x="-18" y="-108" width="6" height="11" rx="3" fill="#222"/><rect x="12" y="-108" width="6" height="11" rx="3" fill="#222"/>` : '';
-  const sparkle = outfit(ti) === 5 ? `<g fill="#fff6c8" class="spk"><circle cx="-10" cy="-74" r="1.6"/><circle cx="8" cy="-66" r="1.6"/><circle cx="-4" cy="-52" r="1.4"/><circle cx="12" cy="-82" r="1.3"/></g>` : '';
+  const sparkle = TR.songs && outfit(ti) === 5 ? `<g fill="#fff6c8" class="spk"><circle cx="-10" cy="-74" r="1.6"/><circle cx="8" cy="-66" r="1.6"/><circle cx="-4" cy="-52" r="1.4"/><circle cx="12" cy="-82" r="1.3"/></g>` : '';
   const tie = outfit(ti) >= 3 ? `<path d="M0 -86 L-3 -72 L0 -64 L3 -72Z" fill="${outfit(ti) === 4 ? '#7a1f2b' : '#d8a73c'}"/>` : '';
-  const hood = outfit(ti) === 0 ? `<path d="M-14 -90 Q0 -80 14 -90" stroke="#4b5563" stroke-width="5" fill="none"/>` : '';
+  const hood = TR.songs && outfit(ti) === 0 ? `<path d="M-14 -90 Q0 -80 14 -90" stroke="#4b5563" stroke-width="5" fill="none"/>` : '';
   const notes = `<g class="notes" fill="#ffd37a" font-size="14" font-weight="700"><text class="nt" x="24" y="-120">♪</text><text class="nt n2" x="34" y="-108">♫</text><text class="nt n3" x="16" y="-132">♪</text></g>`;
+  const notesOut = TR.songs ? notes : '';
   return `<g class="pf" transform="translate(${x} ${y})">${p}<g class="pfb">
     <rect x="-13" y="-42" width="11" height="40" rx="3" fill="${o.pants}"/><rect x="2" y="-42" width="11" height="40" rx="3" fill="${o.pants}"/>
     <rect x="-15" y="-5" width="14" height="6" rx="3" fill="#111"/><rect x="1" y="-5" width="14" height="6" rx="3" fill="#111"/>
     <path d="M-21 -88 Q0 -96 21 -88 L18 -40 L-18 -40Z" fill="${o.top}"/>
-    <path d="M-7 -90 L0 -66 L7 -90Z" fill="${o.in}"/>${tie}${hood}${sparkle}
+    <path d="M-7 -90 L0 -66 L7 -90Z" fill="${o.in}"/>${tie}${hood}${sparkle}${TR.songs ? '' : '<path d="M-6 -90 L-9 -70 M6 -90 L9 -70" stroke="#1f6f8b" stroke-width="1.5"/><rect x="5" y="-72" width="9" height="11" rx="1.5" fill="#fff" stroke="#1f6f8b"/>'}
     ${armL}${prop === 'guitar' ? guitar + armR : armR}
     <rect x="-4" y="-98" width="8" height="8" fill="${SKIN}"/>
     <g class="hd"><circle cx="0" cy="-108" r="13" fill="${SKIN}"/>
     <path d="M-13 -110 Q-12 -126 2 -124 Q15 -123 13 -108 Q8 -116 -2 -114 Q-9 -114 -13 -106Z" fill="${HAIR}"/>
     <g class="eyes"><circle cx="-4" cy="-107" r="1.4" fill="#222"/><circle cx="5" cy="-107" r="1.4" fill="#222"/></g>
     <ellipse class="mouth" cx="1" cy="-100.5" rx="3.2" ry="2" fill="#8a3b33"/>${phones}</g>
-    </g>${notes}</g>`;
+    </g>${notesOut}</g>`;
 }
 function person(x, top, hair, skin, s) {
   return `<g class="pt" transform="translate(${x} 174) scale(${s || 1})"><g class="ppl"><rect x="-11" y="-40" width="9" height="38" rx="3" fill="#2a2630"/><rect x="2" y="-40" width="9" height="38" rx="3" fill="#2a2630"/>
@@ -452,6 +453,33 @@ function crowd(color, n, y0) {
 const SPOT = '<polygon class="spot" points="100,0 140,0 175,180 60,180" fill="url(#sg)"/>';
 const DEFS = '<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffd37a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient></defs>';
 const BG = {
+  center: () => `<rect width="400" height="180" fill="#e8ecef"/><rect x="0" y="0" width="400" height="14" fill="#cfd8de"/>
+    <rect x="150" y="18" width="180" height="44" rx="6" fill="#1f6f8b"/><text x="240" y="38" fill="#fff" font-size="14" text-anchor="middle" font-weight="700">新北市輔具資源中心</text><text x="240" y="53" fill="#cfeaf3" font-size="6.6" text-anchor="middle">New Taipei City Assistive Technology Resource Center</text>
+    <rect x="20" y="40" width="70" height="100" fill="#bcd3df" stroke="#9fb3bf" stroke-width="3"/><line x1="55" y1="40" x2="55" y2="140" stroke="#9fb3bf" stroke-width="3"/>
+    <rect x="248" y="118" width="20" height="34" rx="3" fill="#7a5a3a"/><circle cx="258" cy="104" r="20" fill="#4f9a5e"/><circle cx="248" cy="114" r="12" fill="#5fae6e"/>
+    <rect x="0" y="152" width="400" height="28" fill="#c9ced3"/>`,
+  showroom: () => `<rect width="400" height="180" fill="#f1efe9"/><rect x="0" y="0" width="400" height="12" fill="#dcd6ca"/>
+    <text x="200" y="34" fill="#8a7f6c" font-size="13" text-anchor="middle" font-weight="700" letter-spacing="2">SHOWROOM 輔具展示區</text>
+    <g transform="translate(200 118)"><circle cx="0" cy="22" r="20" fill="none" stroke="#4a4f5a" stroke-width="4"/><circle cx="34" cy="34" r="7" fill="#4a4f5a"/><rect x="-6" y="-8" width="40" height="8" rx="2" fill="#2f6db3"/><rect x="-8" y="-40" width="8" height="34" rx="2" fill="#2f6db3"/><line x1="34" y1="0" x2="38" y2="28" stroke="#4a4f5a" stroke-width="3"/></g>
+    <g transform="translate(250 100)" stroke="#9aa3ad" stroke-width="4" fill="none"><path d="M0 0 L0 54 M30 0 L30 54 M0 6 L30 6 M0 24 L30 24"/></g>
+    <rect x="300" y="104" width="96" height="14" rx="3" fill="#d9e4ee"/><rect x="300" y="118" width="96" height="6" fill="#8a96a3"/><rect x="304" y="124" width="5" height="30" fill="#8a96a3"/><rect x="387" y="124" width="5" height="30" fill="#8a96a3"/><path d="M300 104 L300 84 M300 92 L340 92" stroke="#8a96a3" stroke-width="3"/>
+    <rect x="0" y="152" width="400" height="28" fill="#d6cfc2"/>`,
+  expo: () => `<rect width="400" height="180" fill="#2c3a4f"/>${[30,90,150,210,270,330,390].map(x=>`<circle cx="${x}" cy="8" r="4" fill="#fff6d6"/>`).join('')}
+    <rect x="150" y="24" width="250" height="128" fill="#f4f6f8"/><rect x="150" y="24" width="250" height="34" fill="#e2572b"/><text x="275" y="47" fill="#fff" font-size="15" text-anchor="middle" font-weight="800" letter-spacing="1">MOBILITY SOLUTIONS</text>
+    <rect x="168" y="70" width="60" height="44" rx="3" fill="#d3dbe3"/><text x="198" y="96" fill="#5a6b7d" font-size="9" text-anchor="middle">NEW MODEL</text>
+    <g transform="translate(250 112)"><circle cx="0" cy="22" r="18" fill="none" stroke="#333" stroke-width="4"/><rect x="-6" y="-6" width="36" height="7" rx="2" fill="#e2572b"/><rect x="-8" y="-34" width="7" height="30" rx="2" fill="#e2572b"/><circle cx="30" cy="32" r="6" fill="#333"/></g>
+    <rect x="0" y="152" width="400" height="28" fill="#5b6b80"/>`,
+  conf: () => `<rect width="400" height="180" fill="#151b2e"/><rect x="150" y="14" width="236" height="96" rx="4" fill="#f4f6fb"/>
+    <rect x="150" y="14" width="236" height="20" fill="#1f6f8b"/><text x="268" y="28" fill="#fff" font-size="9" text-anchor="middle" font-weight="700">Assistive Technology Services in New Taipei City</text>
+    <rect x="166" y="46" width="90" height="6" rx="2" fill="#9fb3c8"/><rect x="166" y="58" width="70" height="6" rx="2" fill="#c3d0dc"/><rect x="166" y="70" width="80" height="6" rx="2" fill="#c3d0dc"/>
+    ${[0,1,2,3].map(i=>`<rect x="${276+i*24}" y="${92-(i+1)*12}" width="16" height="${(i+1)*12}" fill="${['#4fd6a1','#7d8bff','#f5b03c','#1f6f8b'][i]}"/>`).join('')}
+    <rect x="60" y="112" width="44" height="42" fill="#5a3c22"/><rect x="56" y="106" width="52" height="8" fill="#7a5230"/>
+    <rect x="0" y="140" width="400" height="40" fill="#0e1322"/>`,
+  abroad: () => `<rect width="400" height="180" fill="#f3eee6"/><rect x="200" y="20" width="180" height="96" rx="4" fill="#bcd8ea"/>
+    <path d="M200 116 L262 60 L292 82 L330 44 L380 116Z" fill="#8fb0c4"/><path d="M318 56 L330 44 L342 56Z" fill="#fff"/>
+    <rect x="200" y="20" width="180" height="96" rx="4" fill="none" stroke="#6b5a48" stroke-width="5"/>
+    <rect x="20" y="30" width="110" height="26" rx="4" fill="#b23a3a"/><text x="75" y="48" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">AT CENTER</text>
+    <rect x="0" y="152" width="400" height="28" fill="#cbbfae"/>`,
   street: () => `<rect width="400" height="180" fill="#151a3a"/><circle cx="340" cy="28" r="12" fill="#f4eecf" opacity=".85"/>
     <rect x="0" y="40" width="70" height="140" fill="#22274d"/><rect x="72" y="60" width="60" height="120" fill="#1c2145"/><rect x="250" y="30" width="80" height="150" fill="#232a52"/><rect x="332" y="70" width="68" height="110" fill="#1c2145"/>
     ${[[10,55],[30,55],[10,80],[30,80],[84,74],[104,74],[262,44],[290,44],[262,70],[290,70],[345,84],[370,84]].map(([a,b])=>`<rect x="${a}" y="${b}" width="12" height="14" fill="#ffd36e" opacity=".75"/>`).join('')}
@@ -516,16 +544,18 @@ const PARTNER = {
   oldstreet: () => person(290, '#2f6db3', '#d9c08a', '#f6dcc4') + person(330, '#7f8c3a', '#5a4632', '#f3d3b5', .95),
   station: () => person(150, '#556070', '#c46d3b', '#f6dcc4'), bistro: () => person(300, '#25415f', '#4a3424', '#e9c3a0'),
   stage: () => crowd('#05030a', 12, 158), office: () => '', event: () => crowd('#070a1d', 12, 160),
+  center: () => person(352, '#1f6f8b', '#2b2b2b', '#e9c3a0'), showroom: () => person(140, '#2f5d50', '#151515', '#d9a77c'),
+  expo: () => person(330, '#24324a', '#d9c08a', '#f6dcc4'), conf: () => crowd('#070a14', 12, 160), abroad: () => person(320, '#f0f0f0', '#111', '#f3d3b5'),
   hotel: () => person(310, '#1f2433', '#cfcfcf', '#f3d3b5'), wedding: () => person(300, '#22262e', '#b5793d', '#f6dcc4'),
   pub: () => person(345, '#3b6e46', '#b83a2a', '#f6dcc4'), festival: () => crowd('#06030f', 13, 156), radio: () => person(320, '#3b3f8f', '#2b2b2b', '#c98e6a')
 };
-const CROWD = new Set(['stage', 'event', 'festival']);
+const CROWD = new Set(['stage', 'event', 'festival', 'conf']);
 function sceneSVG(kind, prop, cls) {
   const k = BG[kind] ? kind : 'stage';
-  const px = kind === 'station' ? 290 : kind === 'office' ? 110 : 120;
+  const px = kind === 'station' || kind === 'showroom' ? 290 : kind === 'office' ? 110 : kind === 'conf' ? 82 : 120;
   return `<svg class="scene ${cls || ''}" viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${DEFS}${BG[k]()}${SPOT.replace('100,0 140,0 175,180 60,180', `${px - 20},0 ${px + 20},0 ${px + 55},180 ${px - 60},180`)}${CROWD.has(k) ? '' : PARTNER[k]()}${performer(titleIdx(G.fans), prop, px)}${CROWD.has(k) ? PARTNER[k]() : ''}</svg>`;
 }
-const TWISTS = [
+const S_TWISTS = [
   ['對方今天心情不太好，想辦法讓他開心起來', 'The partner is in a bad mood today; the learner has to cheer them up.'],
   ['突然下起大雨，你們得換個地方繼續', 'It suddenly starts pouring with rain, so you have to move somewhere else while you keep talking.'],
   ['對方是你的超級粉絲，問題特別多', 'The partner turns out to be a huge fan of the learner and asks lots of excited questions.'],
@@ -537,7 +567,7 @@ const TWISTS = [
   ['設備出狀況（麥克風、音響或燈光），你要即興應變', 'Some equipment fails (the mic, the speakers or the lights) and the learner has to improvise.']
 ];
 // ---------- the fixed core: key phrases and words for each talk mission (script missions use their lines) ----------
-const CORE = {
+const S_CORE = {
   busk: {p:[["Thanks for listening!","謝謝你聽我唱！"],["I play here every weekend.","我每個週末都在這裡表演。"],["You can follow me on Instagram.","你可以在 IG 追蹤我。"],["Where are you from?","你從哪裡來？"],["Is this your first time in Taiwan?","這是你第一次來台灣嗎？"],["You should definitely try the night market.","你一定要去逛夜市。"],["It's just around the corner.","就在轉角而已。"],["Enjoy your trip!","祝你旅途愉快！"]],
          w:[["busk","街頭表演"],["original song","原創歌曲"],["cover","翻唱"],["follow","追蹤"],["recommend","推薦"],["nearby","附近"],["night market","夜市"],["tip","小費"]]},
   cafe: {p:[["Do you play any instruments?","你會彈什麼樂器嗎？"],["I'm really into acoustic music.","我很喜歡不插電的音樂。"],["What kind of music do you like?","你喜歡什麼樣的音樂？"],["How long have you been in Taipei?","你來台北多久了？"],["That sounds fun!","聽起來很好玩！"],["Me too!","我也是！"],["Would you like to come to my show?","你想來看我的表演嗎？"],["Let's keep in touch.","我們保持聯絡。"]],
@@ -585,13 +615,143 @@ function wordsUsed(m, heard) {
   return out;
 }
 
+// ---------- the road: an AT director's English, from greeting visitors to an international conference ----------
+// type 'talk' (default): role-play conversation with three goals; type 'script': read lines aloud, scored line by line
+const A_MISSIONS = [
+  {id:'welcome', ch:'第一章 接待參訪團', em:'🤝', scene:'center', prop:'', name:'在門口歡迎參訪團', place:'新加坡社福參訪團抵達',
+   story:'一個新加坡社福機構的參訪團來到新北市輔具資源中心，領隊 Ms. Tan 下了車，你在門口迎接。',
+   role:'You are Ms. Tan, leader of a delegation of eight social workers and therapists from a Singapore welfare organisation visiting the New Taipei City Assistive Technology Resource Center. The learner, the center\'s director, greets you at the entrance. Be warm and friendly; chat about your trip and the weather, introduce your group, and ask about the plan for the visit.',
+   goals:[['歡迎對方、自我介紹','welcomed the visitors and introduced themselves'],['說明今天的行程','explained today\'s schedule or plan'],['關心對方的需求（休息、洗手間、拍照）','asked about or offered help with the visitors\' needs (rest, restroom, photos)']]},
+  {id:'intro', ch:'第一章 接待參訪團', em:'🏢', scene:'center', prop:'', name:'介紹輔具中心的服務', place:'評估、借用、維修、回收',
+   story:'大家坐進會議室，Ms. Tan 想先了解輔具中心在做什麼。',
+   role:'You are Ms. Tan, the Singapore delegation leader, now in the meeting room. Ask how the center works, one thing at a time: who it serves, assessments, device loans, repair and recycling, how people apply, and how it is funded. React with interest and ask simple follow-ups.',
+   goals:[['說明中心服務的對象','explained who the center serves'],['介紹至少一項服務（評估、借用、維修或回收）','described at least one service (assessment, loan, repair or recycling)'],['說明民眾怎麼申請','explained how people apply or get referred']]},
+  {id:'introScript', type:'script', ch:'第一章 接待參訪團', em:'📜', scene:'conf', prop:'mic', name:'念稿：中心簡介開場', place:'投影片打開，正式開場',
+   story:'參訪團坐好了，投影片打開。用英文做中心簡介的開場，看著提詞，慢慢、清楚地念。',
+   lines:['Good morning, everyone, and welcome to the New Taipei City Assistive Technology Resource Center.','My name is {name}, and I am the director of the center.','Our mission is to help people with disabilities and older adults live more independently.','Today, I will introduce our services, and then we will visit our showroom.']},
+  {id:'showroom', ch:'第二章 導覽與問答', em:'♿', scene:'showroom', prop:'', name:'展示區介紹輔具', place:'輪椅、移位板、移位機、坐墊',
+   story:'你帶參訪團走進展示區，參訪團裡的物理治療師 Mr. Lim 對各種輔具很有興趣。',
+   role:'You are Mr. Lim, a physical therapist in the Singapore delegation, touring the center\'s showroom with the learner. Point at devices one at a time (a tilt-in-space wheelchair, a transfer board, a ceiling hoist, a pressure-relief cushion, a walker) and ask what it is, who it is for, and how it is chosen or used.',
+   goals:[['說出一項輔具的名稱和用途','named a device and explained what it is for'],['說明適合哪一種個案','explained which kind of user it suits'],['說明怎麼使用或怎麼選','explained how to use it or how it is chosen']]},
+  {id:'qa', ch:'第二章 導覽與問答', em:'🙋', scene:'center', prop:'', name:'回答參訪者的提問', place:'補助制度、服務量、團隊',
+   story:'導覽結束，大家回到會議室，參訪團輪流舉手提問。',
+   role:'You are members of the Singapore delegation in a Q&A after the tour (mainly Ms. Tan and Mr. Lim; say who is asking). Ask one question at a time: how the subsidy system works, how many people the center serves, the team (therapists, social workers, technicians), waiting times, challenges. Accept short, simple answers and sometimes ask a follow-up.',
+   goals:[['回答補助或費用的問題','answered a question about subsidies or costs'],['說明團隊或服務量','described the team or how many people they serve'],['禮貌地結束問答並感謝','closed the Q&A politely and thanked them']]},
+  {id:'byeScript', type:'script', ch:'第二章 導覽與問答', em:'📸', scene:'center', prop:'', name:'念稿：結束與送客', place:'合照、送參訪團上車',
+   story:'參訪快結束了，用英文謝謝大家、邀請合照、送參訪團離開。',
+   lines:['Thank you all for your great questions today.','If you have any other questions, please feel free to email me.','Let\'s take a group photo before you leave.','We hope to visit Singapore and learn from you in the future. Have a safe trip!']},
+  {id:'booth', ch:'第三章 跟國外廠商溝通', em:'🏷️', scene:'expo', prop:'', name:'展覽攤位認識原廠', place:'德國輔具大展，荷蘭輪椅原廠',
+   story:'你在德國杜塞道夫的國際輔具展，走進一家荷蘭輪椅原廠的攤位，業務經理 Mr. de Vries 過來打招呼。',
+   role:'You are Mr. de Vries, a sales manager at a Dutch wheelchair manufacturer, at your booth at an international rehabilitation trade fair in Düsseldorf. The learner visits from Taiwan. Introduce your new lightweight power-assist wheelchair, answer questions, and ask about their organisation and the Taiwan market.',
+   goals:[['自我介紹並說明單位','introduced themselves and their organisation'],['問一個產品規格的問題（重量、尺寸、價格）','asked about a product specification (weight, size, price, etc.)'],['交換名片、約後續聯絡','exchanged business cards or arranged to follow up']]},
+  {id:'videocall', ch:'第三章 跟國外廠商溝通', em:'💻', scene:'office', prop:'', name:'視訊會議：詢問產品', place:'報價、交期、認證、保固',
+   story:'回台灣後，你跟一家德國輔具公司的亞太區經理 Ms. Becker 視訊，想了解產品能不能引進台灣。',
+   role:'You are Ms. Becker, Asia-Pacific manager of a German assistive technology company, on a video call with the learner. Discuss the product step by step: price list, minimum order, delivery time, CE and medical device certification, warranty and spare parts, training, a demo unit. Speak clearly and check that they understand.',
+   goals:[['開場問候並說明會議目的','opened the call and said what they want to discuss'],['詢問價格、交期或認證','asked about price, delivery time or certification'],['確認下一步（寄資料、樣品、再約時間）','agreed on next steps (send information, a sample, another meeting)']]},
+  {id:'callScript', type:'script', ch:'第三章 跟國外廠商溝通', em:'🗒️', scene:'office', prop:'', name:'念稿：視訊會議開場與結尾', place:'每次開會都用得到',
+   story:'視訊會議前先練熟開場和結尾的句子，開會時就不會卡住。',
+   lines:['Good afternoon, and thank you for taking the time to meet with us today.','Today, we would like to learn more about your products and discuss possible cooperation.','Could you please send us the product catalog and price list after the meeting?','Thank you very much. We look forward to working with you.']},
+  {id:'partner', ch:'第三章 跟國外廠商溝通', em:'📝', scene:'office', prop:'', name:'談合作：展示機與教育訓練', place:'請原廠提供展示機、辦工作坊',
+   story:'幾週後再次視訊。你想請原廠提供展示機放在中心展示區，並幫治療師辦一場教育訓練。',
+   role:'You are Ms. Becker again. The learner proposes a cooperation: a demo unit in the center\'s showroom, a training workshop for therapists, and user feedback for your company. Be interested but practical: ask who pays for shipping, how long the loan is, what feedback you will get, and who the contact person is. Negotiate a little.',
+   goals:[['提出合作的想法','proposed the cooperation idea'],['說明對雙方的好處','explained the benefit for both sides'],['談細節（運費、期間、聯絡窗口）','discussed details such as shipping, timing or the contact person']]},
+  {id:'abroad', ch:'第四章 進階：國際交流', em:'✈️', scene:'abroad', prop:'', name:'參訪日本輔具中心', place:'向國外同行請教',
+   story:'你帶團到日本橫濱的輔具中心參訪，接待的是會說英文的職能治療師 Ms. Sato。',
+   role:'You are Ms. Sato, an English-speaking occupational therapist at an assistive technology center in Yokohama, Japan, hosting the learner\'s delegation. Show them around, answer and ask questions about home modification, long-term care insurance, device loans, and how you work with families.',
+   goals:[['感謝對方的接待','thanked the host'],['問一個專業問題','asked a professional question'],['分享台灣的做法','shared how things are done in Taiwan']]},
+  {id:'confqa', ch:'第四章 進階：國際交流', em:'🎤', scene:'conf', prop:'mic', name:'研討會發表後的提問', place:'國際研討會 Q&A',
+   story:'你在國際研討會發表完新北市的輔具服務模式，台下有人舉手發問。',
+   role:'You are audience members at an international conference, right after the learner\'s talk on New Taipei City\'s assistive technology service model. Ask one question at a time (outcomes, cost, the ICF framework, staffing, how to scale it up). If the learner asks you to repeat, say it again more simply.',
+   goals:[['謝謝提問並確認問題','thanked the person and checked or repeated the question'],['回答一個問題','answered a question'],['聽不懂時請對方再說一次，或得體地處理難題','asked the person to repeat or clarify, or handled a hard question politely']]},
+  {id:'confScript', type:'script', ch:'第四章 進階：國際交流', em:'📢', scene:'conf', prop:'mic', name:'念稿：研討會發表開場', place:'站上國際講台',
+   story:'輪到你上台了。台下坐滿各國的治療師和學者，用英文做發表的開場和結尾。',
+   lines:['Thank you, chair, and good afternoon, everyone.','Today, I would like to share our experience of providing assistive technology services in New Taipei City.','First, I will introduce our service model. Then, I will show some outcomes and case examples.','Thank you for your attention. I am happy to take any questions.']}
+];
+const A_FREE = {id:'free', em:'💬', scene:'center', prop:'', name:'自由聊天', place:'想聊什麼就聊什麼', story:'跟在台北工作的澳洲職能治療師 Alex 隨意聊天：工作、生活、旅行。',
+  role:'You are Alex, a friendly occupational therapist from Australia who works in Taipei. Chat casually with the learner (a physical therapist) like a colleague: work, life, food, travel.', goals:[]};
+
+const A_TITLES = [
+  [0,    '🌱', '英文初心者',     '剛開始開口說英文'],
+  [150,  '🤝', '接待小幫手',     '歡迎參訪團、自我介紹'],
+  [400,  '🏢', '中心導覽員',     '用英文介紹中心的服務'],
+  [800,  '♿', '展示區解說員',   '介紹常見輔具和適用對象'],
+  [1300, '🙋', '參訪接待專家',   '回答參訪團的提問'],
+  [2000, '🏷️', '原廠聯絡窗口',   '跟國外廠商問規格、報價、交期'],
+  [3000, '📝', '國際合作推手',   '跟國外廠商談合作'],
+  [4300, '✈️', '國際參訪團長',   '帶團出國參訪交流'],
+  [6000, '🎤', '國際研討會講者', '用英文發表、回答提問'],
+  [8500, '🏆', '國際輔具專家',   '在國際場合自在交流'],
+  [12000, '👑', '輔具外交大使',  '代表台灣在國際上分享輔具服務']
+];
+
+const A_TWISTS = [
+  ['參訪團比預期多了五個人', 'The group is bigger than expected: five more people came.'],
+  ['翻譯臨時沒來，全部要用英文', 'The interpreter could not come today, so everything has to be in English.'],
+  ['對方問了一個很專業的問題', 'The partner asks a very technical, professional question.'],
+  ['時間被壓縮，只剩十分鐘', 'The schedule is cut short: there are only ten minutes left.'],
+  ['對方講很快、口音很重，聽不懂就請他再說一次', 'The partner speaks fast with a strong accent; repeat more slowly and clearly whenever the learner asks.'],
+  ['有一位參訪者坐輪椅，需要你協助動線', 'One visitor uses a wheelchair and needs help with the route (ramp, elevator, accessible restroom).'],
+  ['展示的設備突然故障', 'The device being demonstrated suddenly stops working; the learner has to explain or improvise.'],
+  ['對方的報價比預期高，試著殺價', 'The price is higher than the learner expected; let them try to negotiate.'],
+  ['視訊網路不穩，聲音斷斷續續', 'The connection is unstable and some words cut out ("Sorry, you\'re breaking up").']
+];
+// ---------- the fixed core: key phrases and words for each talk mission (script missions use their lines) ----------
+const A_CORE = {
+  welcome:{p:[["Welcome to our center!","歡迎來到我們中心！"],["I'm the director of this center.","我是這個中心的主任。"],["Nice to meet you.","很高興認識你。"],["How was your trip?","你們一路上還好嗎？"],["Let me introduce today's schedule.","我介紹一下今天的行程。"],["Please follow me.","請跟我來。"],["The restroom is over there.","洗手間在那邊。"],["Please have a seat.","請坐。"]],
+           w:[["delegation","參訪團"],["schedule","行程"],["director","主任"],["staff","工作人員"],["meeting room","會議室"],["restroom","洗手間"],["souvenir","紀念品"],["photo","照片"]]},
+  intro:{p:[["We provide assistive technology services.","我們提供輔具服務。"],["We serve people with disabilities and older adults.","我們服務身心障礙者和長者。"],["Our services include assessment, loan, repair and recycling.","我們的服務包括評估、借用、維修和回收。"],["Our therapists assess each person's needs.","我們的治療師評估每個人的需求。"],["People can borrow devices for free.","民眾可以免費借用輔具。"],["We clean and repair used devices for reuse.","我們把回收的輔具清潔維修後再利用。"],["People can apply online or by phone.","民眾可以線上或電話申請。"],["The service is funded by the city government.","這項服務由市政府出資。"]],
+         w:[["assistive device","輔具"],["assessment","評估"],["loan","借用"],["repair","維修"],["recycle","回收"],["eligible","符合資格"],["apply","申請"],["subsidy","補助"]]},
+  showroom:{p:[["This is a tilt-in-space wheelchair.","這是空中傾倒型輪椅。"],["It's for people who can't sit up for a long time.","它適合沒辦法久坐的人。"],["This transfer board helps people move from the bed to the wheelchair.","這個移位板幫助人從床移到輪椅。"],["This ceiling hoist reduces the caregiver's burden.","這台天花板移位機可以減輕照顧者的負擔。"],["This cushion helps prevent pressure injuries.","這個坐墊可以預防壓傷。"],["We choose the device based on the user's needs.","我們依照使用者的需求選擇輔具。"],["Would you like to try it?","你要試試看嗎？"],["Please be careful.","請小心。"]],
+            w:[["wheelchair","輪椅"],["walker","助行器"],["cushion","坐墊"],["transfer","移位"],["hoist","移位機"],["pressure injury","壓傷"],["caregiver","照顧者"],["posture","姿勢"]]},
+  qa:{p:[["That's a good question.","這是個好問題。"],["The government covers part of the cost.","政府會補助一部分費用。"],["We serve thousands of people every year.","我們每年服務好幾千人。"],["Our team includes therapists, social workers and technicians.","我們的團隊有治療師、社工和技術員。"],["Let me explain it simply.","我簡單說明一下。"],["Could you repeat the question?","可以請你再說一次問題嗎？"],["Does that answer your question?","這樣有回答到你的問題嗎？"],["Thank you for your questions.","謝謝大家的提問。"]],
+      w:[["subsidy","補助"],["budget","預算"],["team","團隊"],["therapist","治療師"],["social worker","社工"],["technician","技術員"],["waiting time","等候時間"],["challenge","挑戰"]]},
+  booth:{p:[["Hello, I'm from Taiwan.","你好，我從台灣來。"],["I work at an assistive technology center in New Taipei City.","我在新北市的輔具中心工作。"],["Could you tell me more about this product?","可以多介紹一下這個產品嗎？"],["How much does it weigh?","它有多重？"],["What is the price range?","價格大概多少？"],["Is it available in Asia?","亞洲買得到嗎？"],["Here is my business card.","這是我的名片。"],["Let's keep in touch by email.","我們用 email 保持聯絡。"]],
+         w:[["manufacturer","製造商"],["distributor","代理商"],["catalog","型錄"],["brochure","簡介手冊"],["model","型號"],["feature","特色"],["lightweight","輕量"],["business card","名片"]]},
+  videocall:{p:[["Can you hear me clearly?","你聽得清楚嗎？"],["Thank you for joining the meeting.","謝謝你參加這次會議。"],["We are interested in your new wheelchair.","我們對你們的新輪椅有興趣。"],["What is the delivery time?","交期多久？"],["Does it have CE certification?","它有 CE 認證嗎？"],["How long is the warranty?","保固多久？"],["Could you send us a quotation?","可以寄報價單給我們嗎？"],["Let's schedule another meeting.","我們再約一次會議。"]],
+             w:[["quotation","報價單"],["delivery time","交期"],["certification","認證"],["warranty","保固"],["spare parts","零件"],["minimum order","最低訂購量"],["shipping","運費"],["invoice","發票"]]},
+  partner:{p:[["We would like to propose a cooperation.","我們想提一個合作。"],["Could you lend us a demo unit?","可以借我們一台展示機嗎？"],["We can share user feedback with you.","我們可以把使用者的回饋提供給你們。"],["This will help more users in Taiwan.","這會幫助台灣更多使用者。"],["Who will pay for the shipping?","運費由誰負擔？"],["How about a training workshop for our therapists?","幫我們的治療師辦一場教育訓練如何？"],["Who will be the contact person?","聯絡窗口是誰？"],["Let's confirm the details by email.","我們用 email 確認細節。"]],
+           w:[["cooperation","合作"],["demo unit","展示機"],["feedback","回饋"],["workshop","工作坊"],["agreement","協議"],["benefit","好處"],["contact person","聯絡窗口"],["deadline","期限"]]},
+  abroad:{p:[["Thank you for having us.","謝謝你們的接待。"],["We are from New Taipei City, Taiwan.","我們來自台灣新北市。"],["How do you decide which device a person needs?","你們怎麼決定一個人需要哪種輔具？"],["How long does a person usually wait?","一般要等多久？"],["In Taiwan, we do it a little differently.","在台灣，我們的做法有點不一樣。"],["That's very helpful.","這很有幫助。"],["Can we take a photo together?","我們可以一起拍照嗎？"],["We hope you can visit us in Taiwan.","希望你們也能來台灣參訪。"]],
+          w:[["home modification","居家無障礙改善"],["long-term care","長期照顧"],["insurance","保險"],["occupational therapist","職能治療師"],["referral","轉介"],["follow-up","追蹤"],["independence","獨立"],["community","社區"]]},
+  confqa:{p:[["Thank you for your question.","謝謝你的提問。"],["If I understand correctly, you're asking about the cost.","如果我沒理解錯，你是在問費用。"],["Could you say that again more slowly?","可以請你再慢慢說一次嗎？"],["That's a great point.","這個觀點很好。"],["In our experience, early assessment is very important.","以我們的經驗，及早評估非常重要。"],["We use the ICF framework in our assessment.","我們在評估中使用 ICF 架構。"],["I don't have the exact number, but I can email you.","我手邊沒有確切數字，但可以 email 給你。"],["Does that answer your question?","這樣有回答到你的問題嗎？"]],
+          w:[["outcome","成效"],["framework","架構"],["participation","參與"],["evidence","證據"],["service model","服務模式"],["data","數據"],["limitation","限制"],["future plan","未來計畫"]]}
+};
+
+// ---------- two roads in one app: the singer-host (for CD) and the AT director; each keeps its own progress ----------
+const A_OUTFITS = [
+  {top:'#7d97b8', in:'#f4f4f4', pants:'#2b3445', name:'襯衫'},
+  {top:'#3e5c7e', in:'#f4f4f4', pants:'#2b3445', name:'針織衫'},
+  {top:'#2d3e57', in:'#ffffff', pants:'#1f2735', name:'深藍西裝外套'},
+  {top:'#2b2f38', in:'#ffffff', pants:'#2b2f38', name:'深色西裝'},
+  {top:'#4a505c', in:'#ffffff', pants:'#4a505c', name:'灰西裝'},
+  {top:'#1c2333', in:'#ffffff', pants:'#1c2333', name:'正式西裝'}
+];
+let TRACK = null, hasOld = false;
+try { TRACK = localStorage.getItem('eng-track'); hasOld = !!localStorage.getItem('eng-game'); } catch (e) {}
+if (!TRACK && hasOld) TRACK = 'singer';                     // a phone that already played the singer's road stays on it
+const TRACKS = {
+  singer: {key: '', title: '駐唱歌手英語之路', sub: '從街頭唱到世界巡演', em: '🎤', pick: '給想在台上用英文唱歌、主持的人', pt: '粉絲', name: 'CD', level: 'mid', songs: true,
+    missions: S_MISSIONS, free: S_FREE, titles: S_TITLES, twists: S_TWISTS, core: S_CORE, outfits: S_OUTFITS,
+    learner: 'a Taiwanese graduate student in oral communication who studied tourism, sings as a street performer and resident singer in restaurants and bars, and wants to become a bilingual host',
+    coach: 'a Taiwanese singer (native Mandarin) training to be a bilingual English host for events, weddings and stage shows',
+    howto: '玩法：按麥克風用英文說，對方會用語音回你。完成三個小任務拿三顆星，拿到一顆星就解鎖下一關。說英文就賺粉絲，連續講英文有 Combo 加成。想不出來可以先講中文，或按「提示」。「念稿」關是主持台詞，一句一句念、一句一句打分。等級越高，你的舞台裝越帥。'},
+  atrc: {key: '-atrc', title: '輔具專家英語之路', sub: '從接待參訪團到國際研討會', em: '♿', pick: '接待外國參訪團、跟國外廠商溝通，從最基礎開始', pt: '經驗', name: 'Yang', level: 'easy', songs: false,
+    missions: A_MISSIONS, free: A_FREE, titles: A_TITLES, twists: A_TWISTS, core: A_CORE, outfits: A_OUTFITS,
+    learner: 'a Taiwanese physical therapist and the director of the New Taipei City Assistive Technology Resource Center, who is a beginner in English and needs it for hosting international visitors and talking with overseas manufacturers. Be patient and encouraging; keep sentences short and clear',
+    coach: 'a Taiwanese physical therapist and assistive technology center director (native Mandarin, beginner English) practising English for hosting visitors, meetings with manufacturers and conference talks',
+    howto: '玩法：按麥克風用英文說，對方會用語音回你。完成三個小任務拿三顆星，拿到一顆星就解鎖下一關。說英文就賺經驗，連續講英文有 Combo 加成。想不出來可以先講中文，老師會教你英文怎麼說，也可以按「提示」。「念稿」關是簡報和會議的固定句子，一句一句念、一句一句打分。等級越高，穿著越正式。'}
+};
+const TR = TRACKS[TRACK] || TRACKS.singer;
+const MISSIONS = TR.missions, FREE = TR.free, TITLES = TR.titles, TWISTS = TR.twists, CORE = TR.core, OUTFITS = TR.outfits, PT = TR.pt, SK = TR.key;
+function chooseTrack(t) { try { localStorage.setItem('eng-track', t); } catch (e) {} location.reload(); }
+
 // ---------- saved state ----------
-const P = {name:'CD', guide:true, transpose:0, tempo:1, level:'mid', tips:true, tipVoice:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
-try { Object.assign(P, JSON.parse(localStorage.getItem('eng-set') || '{}')); } catch (e) {}
-const saveSet = () => { try { localStorage.setItem('eng-set', JSON.stringify(P)); } catch (e) {} };
+const P = {name:TR.name, guide:true, transpose:0, tempo:1, level:TR.level, tips:true, tipVoice:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
+try { Object.assign(P, JSON.parse(localStorage.getItem('eng-set' + SK) || '{}')); } catch (e) {}
+const saveSet = () => { try { localStorage.setItem('eng-set' + SK, JSON.stringify(P)); } catch (e) {} };
 const G = {fans:0, stars:{}, cards:[], streak:0, last:'', songs:{}, turns:0};
-try { Object.assign(G, JSON.parse(localStorage.getItem('eng-game') || '{}')); } catch (e) {}
-const saveG = () => { try { localStorage.setItem('eng-game', JSON.stringify(G)); } catch (e) {} };
+try { Object.assign(G, JSON.parse(localStorage.getItem('eng-game' + SK) || '{}')); } catch (e) {}
+const saveG = () => { try { localStorage.setItem('eng-game' + SK, JSON.stringify(G)); } catch (e) {} };
 
 // The Gemini key comes once from the link (#g=…) or the settings field and stays in this browser; it is not in the repository.
 const GEM = 'https://generativelanguage.googleapis.com/v1beta/models/';
@@ -611,10 +771,10 @@ let busyAt = 0;
 setInterval(() => { if (busy && view === 'chat') { if (!busyAt) busyAt = Date.now(); renderStatus(); } else busyAt = 0; }, 1000);
 let chat = null, seq = 0, busy = false, speakingId = null, toastT, wake = null, unlocked = false;
 let sing = null;                 // {song, lyrics, result, prevMonsters}
-try { chat = JSON.parse(localStorage.getItem('eng-chat') || 'null'); } catch (e) {}
+try { chat = JSON.parse(localStorage.getItem('eng-chat' + SK) || 'null'); } catch (e) {}
 if (chat && (!chat.msgs || !mission(chat.mid))) chat = null;
 if (chat) { chat.msgs = chat.msgs.filter(m => !m.wait); seq = chat.msgs.reduce((a, m) => Math.max(a, m.id || 0), 0); }
-const saveChat = () => { try { if (chat) localStorage.setItem('eng-chat', JSON.stringify(chat)); else localStorage.removeItem('eng-chat'); } catch (e) {} };
+const saveChat = () => { try { if (chat) localStorage.setItem('eng-chat' + SK, JSON.stringify(chat)); else localStorage.removeItem('eng-chat' + SK); } catch (e) {} };
 
 function mission(id) { return id === 'free' ? FREE : MISSIONS.find(m => m.id === id); }
 function titleIdx(f) { let i = 0; TITLES.forEach((t, k) => { if (f >= t[0]) i = k; }); return i; }
@@ -634,7 +794,7 @@ function addFans(n, label) {
   const before = titleIdx(G.fans);
   G.fans += n;
   saveG();
-  pop('+' + n + ' 粉絲' + (label ? ' ' + label : ''));
+  pop('+' + n + ' ' + PT + (label ? ' ' + label : ''));
   renderPill();
   const after = titleIdx(G.fans);
   if (after > before) setTimeout(() => levelUp(after), 1500);
@@ -695,7 +855,7 @@ function levelUp(i) {
   const t = TITLES[i];
   $('sumTitle').textContent = '升級了！';
   $('sumBody').innerHTML = `<div class="lvup"><div style="font-size:48px">${t[1]}</div>你現在是<b>${esc(t[2])}</b>已經可以：${esc(t[3])}</div>` +
-    (SONG_TIERS.some(s => s.min === i) ? '<p class="note" style="text-align:center">🎶 唱歌關解鎖新的難度了！</p>' : '');
+    (TR.songs && SONG_TIERS.some(s => s.min === i) ? '<p class="note" style="text-align:center">🎶 唱歌關解鎖新的難度了！</p>' : '');
   $('keepBtn').textContent = '太好了'; $('mapBtn').hidden = true;
   $('sumSheet').hidden = false;
 }
@@ -706,11 +866,20 @@ function setHead(title, sub, back) {
   $('back').hidden = !back;
   renderPill();
 }
+function renderChooser() {
+  view = 'choose';
+  stopAll();
+  $('foot').hidden = true; $('goals').hidden = true; $('stageBox').hidden = true;
+  setHead('英語之路', '選一條你要走的路', !!TRACK);
+  $('main').innerHTML = '<p class="note">兩條路的關卡、必學句、等級和進度都分開記。之後在首頁按「換角色」可以隨時切換。</p>' +
+    Object.entries(TRACKS).map(([k, t]) => `<button class="node${k === TRACK ? ' next' : ''}" data-track="${k}" style="padding:14px"><span class="em">${t.em}</span><span class="tx"><b>${esc(t.title)}</b><small>${esc(t.pick)}</small></span><span class="st">${k === TRACK ? '目前' : ''}</span></button>`).join('');
+  $('main').querySelectorAll('[data-track]').forEach(b => b.onclick = () => { if (b.dataset.track === TRACK) renderHome(); else chooseTrack(b.dataset.track); });
+}
 function renderHome() {
   view = 'home';
   stopAll();
   $('foot').hidden = true; $('goals').hidden = true; $('stageBox').hidden = true;
-  setHead('駐唱歌手英語之路', '從街頭唱到世界巡演', false);
+  setHead(TR.title, TR.sub, false);
   const ti = titleIdx(G.fans), t = TITLES[ti], nx = TITLES[ti + 1];
   const pct = nx ? Math.round((G.fans - t[0]) / (nx[0] - t[0]) * 100) : 100;
   const starsTot = Object.values(G.stars).reduce((a, b) => a + b, 0), ct = coreTotals();
@@ -718,16 +887,17 @@ function renderHome() {
   if (!GKEY) h += '<div class="warn">還沒有 AI 金鑰：請用家人傳來的完整連結開一次，或按右上角「⋯」貼上 Gemini 金鑰。</div>';
   if (!canRec) h += '<div class="warn">這個瀏覽器不能錄音，只能打字。Android 請用 Chrome、iPhone 請用 Safari。</div>';
   const nm = MISSIONS[unlockedIdx()];
-  h += `<div class="hero">${sceneSVG(nm.scene, nm.prop || 'micstand')}<div class="t"><div class="av">${t[1]}</div><div><div class="lv">LV ${ti + 1}</div><div class="nm">${esc(t[2])}</div></div></div>` +
-    `<div class="can">已經可以：<b>${esc(t[3])}</b></div>` +
+  h += `<div class="hero">${sceneSVG(nm.scene, nm.prop || (TR.songs ? 'micstand' : ''))}<div class="t"><div class="av">${t[1]}</div><div><div class="lv">LV ${ti + 1}</div><div class="nm">${esc(t[2])}</div></div></div>` +
+    `<div class="can">已經可以：<b>${esc(t[3])}</b> <button class="chip" id="swTrack" style="float:right;padding:2px 10px;font-size:12px">🔄 換角色</button></div>` +
     `<div class="bar"><i style="width:${pct}%"></i></div>` +
-    `<div class="nx">${nx ? `再 ${nx[0] - G.fans} 粉絲升級：${nx[1]} ${esc(nx[2])}` : '已經是最高等級了！'}</div>` +
+    `<div class="nx">${nx ? `再 ${nx[0] - G.fans} ${PT}升級：${nx[1]} ${esc(nx[2])}` : '已經是最高等級了！'}</div>` +
     `<div class="stats"><div><b>${G.streak || 0}</b>🔥 連續天</div><div><b>${starsTot}</b>⭐ 星星</div><div><b>${ct.gp}<small>/${ct.p}</small></b>📘 必學句</div><div><b>${ct.gw}<small>/${ct.w}</small></b>🔤 單字</div></div></div>`;
-  h += `<div class="tabs" role="tablist">${[['road', '🎤 闖關'], ['cards', '📘 必學'], ['sing', '🎶 唱歌']].map(([k, n]) =>
+  h += `<div class="tabs" role="tablist">${[['road', '🎤 闖關'], ['cards', '📘 必學']].concat(TR.songs ? [['sing', '🎶 唱歌']] : []).map(([k, n]) =>
     `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${n}</button>`).join('')}</div><div id="tabBody"></div>`;
   $('main').innerHTML = h;
   $('main').scrollTop = 0;
   $('main').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderHome(); });
+  $('swTrack').onclick = renderChooser;
   if (tab === 'road') renderRoad(); else if (tab === 'sing') renderSongs(); else renderCards();
 }
 function renderRoad() {
@@ -741,8 +911,8 @@ function renderRoad() {
       `<span class="em">${lock ? '🔒' : m.em}</span><span class="tx"><b>${esc(m.name)}${m.type === 'script' && !lock ? '<span class="tag">念稿</span>' : ''}</b><small>${lock ? '過了上一關就解鎖' : esc(m.place) + (s ? ` · 📘 ${coreGot(m.id).p.length + coreGot(m.id).w.length}/${coreOf(m).p.length + coreOf(m).w.length}` : '')}</small></span>` +
       `<span class="st">${lock ? '' : '★'.repeat(s) + '<span style="opacity:.3">' + '★'.repeat(3 - s) + '</span>'}</span></button>`;
   });
-  h += `<div class="sect">隨時都能玩</div><button class="node" data-m="free"><span class="em">${FREE.em}</span><span class="tx"><b>${FREE.name}</b><small>${FREE.place}，也會加粉絲</small></span></button>`;
-  h += '<p class="note">玩法：按麥克風用英文說，對方會用語音回你。完成三個小任務拿三顆星，拿到一顆星就解鎖下一關。說英文就賺粉絲，連續講英文有 Combo 加成。想不出來可以先講中文，或按「提示」。「念稿」關是主持台詞，一句一句念、一句一句打分。等級越高，你的舞台裝越帥。</p>';
+  h += `<div class="sect">隨時都能玩</div><button class="node" data-m="free"><span class="em">${FREE.em}</span><span class="tx"><b>${FREE.name}</b><small>${FREE.place}，也會加${PT}</small></span></button>`;
+  h += `<p class="note">${TR.howto}</p>`;
   $('tabBody').innerHTML = h;
   $('tabBody').querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
     if (b.getAttribute('aria-disabled')) { toast('先在上一關拿到一顆星'); return; }
@@ -1155,8 +1325,8 @@ function transcript(n) {
 function basePrompt() {
   const m = mission(chat.mid);
   return [
-    'You are the conversation partner in a role-play game that helps a Taiwanese singer practise spoken English.',
-    `About the learner: ${P.name ? 'called ' + P.name + ', ' : ''}a Taiwanese graduate student in oral communication who studied tourism, sings as a street performer and resident singer in restaurants and bars, and wants to become a bilingual host. Native language: Mandarin (Taiwan).`,
+    'You are the conversation partner in a role-play game that helps a Taiwanese learner practise spoken English.',
+    `About the learner: ${P.name ? 'called ' + P.name + ', ' : ''}${TR.learner}. Native language: Mandarin (Taiwan).`,
     'Role-play: ' + m.role,
     m.goals.length ? 'The learner\'s goals in this scene: ' + m.goals.map((g, i) => `(${i}) ${g[1]}`).join('; ') + '. Steer the conversation so the learner gets natural chances to do the goals not done yet, without naming them.' : '',
     chat.twist >= 0 ? 'Surprise twist in this scene (play it out in character): ' + TWISTS[chat.twist][1] : '',
@@ -1232,7 +1402,7 @@ async function learnerTurn(inp) {
       saveG();
     }
     if (me.better) addCard(me.better, me.note);
-    me.gain = `+${pts} 粉絲${tags.length ? ' · ' + tags.join(' · ') : ''}`;
+    me.gain = `+${pts} ${PT}${tags.length ? ' · ' + tags.join(' · ') : ''}`;
     chat.earned += pts; chat.turns++;
     G.turns = (G.turns || 0) + 1;
     touchDay();
@@ -1290,7 +1460,7 @@ async function hint() {
     const ideas = (o.ideas || []).filter(i => i && i.en).slice(0, 3);
     if (!ideas.length) throw new Error('bad output');
     $('sumTitle').textContent = '可以這樣回';
-    $('sumBody').innerHTML = '<p class="note">挑一句照著說，或改成你自己的話（用提示也一樣拿粉絲）：</p>' + ideas.map((i, k) =>
+    $('sumBody').innerHTML = '<p class="note">挑一句照著說，或改成你自己的話（用提示也一樣拿' + PT + '）：</p>' + ideas.map((i, k) =>
       `<div class="card"><div><b>${esc(i.en)}</b><small>${esc(i.zh)}</small></div><button class="tb" data-hi="${k}" aria-label="念出來"><svg class="ic"><use href="#i-spk"/></svg></button></div>`).join('');
     $('keepBtn').textContent = '好，我來說'; $('mapBtn').hidden = true;
     $('sumBody').querySelectorAll('[data-hi]').forEach(b => b.onclick = () => devSpeak(ideas[+b.dataset.hi].en, +P.rate));
@@ -1310,7 +1480,7 @@ async function settle() {
   $('sumTitle').textContent = '本場結算';
   $('keepBtn').textContent = '繼續聊'; $('mapBtn').hidden = false;
   const head = `<div class="reward">${m.goals.length ? `<div class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></div>` : ''}` +
-    `<div class="f">+${chat.earned + bonus} 粉絲</div><div class="note">${stars === 3 ? '完美演出！' : stars ? '過關了！下一關已解鎖' : '再完成一個任務就能過關'}${bonus ? `（結算獎勵 +${bonus}${chat.twist >= 0 && bonus >= 30 ? '，含突發狀況 +30' : ''}）` : ''}</div></div>`;
+    `<div class="f">+${chat.earned + bonus} ${PT}</div><div class="note">${stars === 3 ? '完美演出！' : stars ? '過關了！下一關已解鎖' : '再完成一個任務就能過關'}${bonus ? `（結算獎勵 +${bonus}${chat.twist >= 0 && bonus >= 30 ? '，含突發狀況 +30' : ''}）` : ''}</div></div>`;
   $('sumBody').innerHTML = head + '<p class="note">教練正在看你的表現…</p><span class="dots"><i></i><i></i><i></i></span>';
   $('sumSheet').hidden = false;
   if (bonus) addFans(bonus, '🏁');
@@ -1333,7 +1503,7 @@ async function settle() {
     $('sumBody').querySelectorAll('[data-ph]').forEach(b => b.onclick = () => devSpeak(ph[+b.dataset.ph].en, +P.rate));
     bindCoreSpeak($('sumBody'));
   } catch (e) {
-    $('sumBody').innerHTML = head + `<p class="note">${esc(gemErr(e))}（講評沒拿到，粉絲和星星已經記好了）</p>`;
+    $('sumBody').innerHTML = head + `<p class="note">${esc(gemErr(e))}（講評沒拿到，${PT}和星星已經記好了）</p>`;
   }
 }
 
@@ -1400,8 +1570,8 @@ async function scriptDone() {
   try { audio = wav16(frames, r); } catch (e) { scr.busy = false; renderScriptRec(); return; }
   const line = scr.lines[scr.idx], prev = scr.last ? scr.last.monsters.map(m => m.word) : [];
   const prompt = [
-    'You are a warm but honest speaking coach for a Taiwanese singer (native Mandarin) training to be a bilingual English host for events, weddings and stage shows.',
-    `They are reading this host line aloud: "${line}"`,
+    'You are a warm but honest speaking coach for ' + TR.coach + '.',
+    `They are reading this line aloud: "${line}"`,
     `Context: ${scr.m.story}`,
     prev.length ? 'Words they mispronounced on the last try: ' + prev.join(', ') : '',
     'Judge only the audio. If they did not read this line (silence, noise, something else), set "read" to false.',
@@ -1447,7 +1617,7 @@ function scriptSettle() {
   if (stars > (G.stars[scr.m.id] || 0)) { G.stars[scr.m.id] = stars; saveG(); }
   $('sumTitle').textContent = '本場結算';
   $('sumBody').innerHTML = `<div class="reward"><div class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span></div>` +
-    `<div class="f">+${scr.earned + bonus} 粉絲</div><div class="note">平均 ${avg} 分 · ${stars === 3 ? '專業主持人等級！' : stars ? '過關了！下一關已解鎖' : '平均 55 分以上就能過關，再挑戰一次'}</div></div>` +
+    `<div class="f">+${scr.earned + bonus} ${PT}</div><div class="note">平均 ${avg} 分 · ${stars === 3 ? '專業級表現！' : stars ? '過關了！下一關已解鎖' : '平均 55 分以上就能過關，再挑戰一次'}</div></div>` +
     scr.lines.map((l, k) => `<div class="fx"><div class="b">${esc(l)}</div><div class="w">${scr.best[k] ? scr.best[k].total + ' 分 · ' + esc(scr.best[k].zh) : '還沒念'}</div></div>`).join('') +
     '<p class="note">🃏 這些台詞都收進句卡了，上台前可以再複習。</p>';
   $('keepBtn').textContent = '再練一次'; $('mapBtn').hidden = false;
@@ -1808,7 +1978,7 @@ $('typeRow').onsubmit = e => {
 $('helpBtn').onclick = hint;
 $('coreBtn').onclick = () => { if (chat) openCore(); };
 $('endBtn').onclick = settle;
-$('back').onclick = () => { tab = view === 'sing' ? 'sing' : view === 'home' ? tab : 'road'; renderHome(); };
+$('back').onclick = () => { if (view === 'choose') { renderHome(); return; } tab = view === 'sing' ? 'sing' : view === 'home' ? tab : 'road'; renderHome(); };
 $('keepBtn').onclick = () => { closeSum(); const f = keepAct; keepAct = null; if (f) f(); };
 $('mapBtn').onclick = () => { closeSum(); keepAct = null; if (chat && chat.settled) { chat = null; saveChat(); } tab = 'road'; renderHome(); };
 function closeSum() { $('sumSheet').hidden = true; if (pendingLv != null) { const i = pendingLv; pendingLv = null; setTimeout(() => levelUp(i), 300); } }
@@ -1838,7 +2008,8 @@ $('sKey').onchange = e => {
   if (view === 'home') renderHome();
 };
 
-renderHome();
+document.title = TRACK ? TR.title : '英語之路';
+if (TRACK) renderHome(); else renderChooser();
 </script>
 </body>
 </html>
