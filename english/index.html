@@ -245,6 +245,15 @@ details.mc summary small{color:var(--amber);font-weight:600;white-space:nowrap}
 .chip.on{border-color:var(--amber);color:var(--amber)}
 .chip button{width:28px;height:28px;border-radius:50%;background:var(--card2);font-size:16px;line-height:1}
 .count{text-align:center;font-size:40px;font-weight:800;color:var(--amber);min-height:20px;margin:0}
+.drl{align-self:stretch;background:#1d2f3f;border:2px solid #4fa3d6;border-radius:16px;padding:10px 14px}
+.drl.end{border-color:var(--line);opacity:.75}
+.drl .dk{font-size:13px;color:#8fd0f5;font-weight:700}
+.drl .dt{font-size:19px;font-weight:700;color:#fff;margin:4px 0}
+.drl .dn{font-size:14px;color:#bcd7e8}
+.drl .dd{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+.drl .dd i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.drl .dd i.ok{background:var(--mint)}.drl .dd i.no{background:var(--coral)}
+.drl .dd span{margin-left:4px}
 .pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;font-weight:800;color:var(--amber);pointer-events:none;z-index:11;animation:up 1.4s ease-out forwards;text-shadow:0 2px 12px rgba(0,0,0,.6);white-space:nowrap}
 @keyframes up{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
 </style>
@@ -295,6 +304,7 @@ details.mc summary small{color:var(--amber);font-weight:600;white-space:nowrap}
   <div class="row"><label for="sLevel">AI 說話的難度</label><select id="sLevel"><option value="easy">入門</option><option value="mid">中級</option><option value="hard">進階</option></select></div>
   <div class="row"><label for="sTips">每句提醒更自然的說法</label><input type="checkbox" class="sw" id="sTips"></div>
   <div class="row"><label for="sTipV">提醒也用講的<small>先用中文說「你也可以這樣說」，再念英文和說明</small></label><input type="checkbox" class="sw" id="sTipV"></div>
+  <div class="row"><label for="sDrill">教完要跟著說<small>念到不錯才繼續聊，最多三次，也可以跳過</small></label><input type="checkbox" class="sw" id="sDrill"></div>
   <div class="row"><label for="sZh">自動顯示中文翻譯<small>關掉時，按「中文」才看</small></label><input type="checkbox" class="sw" id="sZh"></div>
   <div class="row"><label for="sRate">AI 說話速度</label><select id="sRate"><option value="0.8">慢</option><option value="0.92">稍慢</option><option value="1">正常</option><option value="1.1">稍快</option></select></div>
   <div class="row"><label for="sGap">說完停幾秒算一句<small>常想很久再接下去，就調長一點</small></label><select id="sGap"><option value="1.2">1.2 秒</option><option value="1.6">1.6 秒</option><option value="2.2">2.2 秒</option><option value="3">3 秒</option></select></div>
@@ -746,7 +756,7 @@ const MISSIONS = TR.missions, FREE = TR.free, TITLES = TR.titles, TWISTS = TR.tw
 function chooseTrack(t) { try { localStorage.setItem('eng-track', t); } catch (e) {} location.reload(); }
 
 // ---------- saved state ----------
-const P = {name:TR.name, guide:true, transpose:0, tempo:1, level:TR.level, tips:true, tipVoice:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
+const P = {name:TR.name, guide:true, transpose:0, tempo:1, level:TR.level, tips:true, tipVoice:true, drill:true, zh:false, rate:'0.92', gap:'1.6', voice:'en-US'};
 try { Object.assign(P, JSON.parse(localStorage.getItem('eng-set' + SK) || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('eng-set' + SK, JSON.stringify(P)); } catch (e) {} };
 const G = {fans:0, stars:{}, cards:[], streak:0, last:'', songs:{}, turns:0};
@@ -990,7 +1000,16 @@ function renderGoals() {
   $('goals').innerHTML = m.goals.map((g, i) => `<div class="goal${chat.done[i] ? ' ok' : ''}">${chat.done[i] ? '✅' : '⬜'} <span>${esc(g[0])}</span></div>`).join('');
   $('endBtn').classList.toggle('glow', allDone());
 }
+function drillHtml(x) {
+  const done = x.state !== 'try', L = x.last;
+  return `<div class="msg drill" data-id="${x.id}"><div class="drl${done ? ' end' : ''}"><div class="dk">🔁 ${done ? (x.state === 'pass' ? '跟讀通過 ✅' : x.state === 'skip' ? '跳過了' : '練了三次，繼續聊') : '換你跟著說一次'}</div>` +
+    `<div class="dt">${esc(x.target)}</div>${x.note ? `<div class="dn">${esc(x.note)}</div>` : ''}` +
+    `<div class="dd">${[0, 1, 2].map(i => `<i class="${i < x.tries ? (x.state === 'pass' && i === x.tries - 1 ? 'ok' : 'no') : ''}"></i>`).join('')}${L ? `<span>你說：${esc(L.heard)} · ${L.score} 分</span>` : ''}</div>` +
+    (L && L.tip && !done ? `<div class="dn">💡 ${esc(L.tip)}</div>` : '') +
+    (done ? '' : `<div class="tools"><button class="tb" data-drs="${x.id}"><svg class="ic"><use href="#i-spk"/></svg>老師再念一次</button><button class="tb" data-drskip="${x.id}">跳過 ➜</button></div>`) + '</div></div>';
+}
 function msgHtml(x) {
+  if (x.who === 'drill') return drillHtml(x);
   if (x.wait) return `<div class="msg ${x.who}" data-id="${x.id}"><div class="bub"><span class="dots"><i></i><i></i><i></i></span></div></div>`;
   if (x.who === 'ai') {
     const z = x.zh && (P.zh || x.showZh);
@@ -1026,6 +1045,8 @@ $('main').addEventListener('click', e => {
   if (b.dataset.say) { const x = find(b.dataset.say); if (x) sayNow(x, x.text, +P.rate); }
   else if (b.dataset.slow) { const x = find(b.dataset.slow); if (x) sayNow(x, x.text, 0.72); }
   else if (b.dataset.sayt) { const x = find(b.dataset.sayt); if (x) sayNow(x, x.better, +P.rate, 'coach-en'); }
+  else if (b.dataset.drs) { const x = find(b.dataset.drs); if (x) { unlock(); speakParts([['coach-en', x.target, Math.max(0.7, +P.rate * 0.8)]]); } }
+  else if (b.dataset.drskip) { stopSpeak(); releaseDrill('skip'); }
   else if (b.dataset.zh) { const x = find(b.dataset.zh); if (x) { x.showZh = !x.showZh; updMsg(x); } }
 });
 function renderStatus() {
@@ -1038,9 +1059,10 @@ function renderStatus() {
   mic.setAttribute('aria-label', recOn ? '暫停收音' : '開始說話');
   mic.querySelector('use').setAttribute('href', recOn ? '#i-pause' : '#i-mic');
   let s;
-  if (speakingId) s = '🔊 對方說話中…說完就輪到你';
+  if (speakingId) s = speakingId === -1 ? '👩‍🏫 老師在教…' : '🔊 對方說話中…說完就輪到你';
   else if (busy) s = '對方正在想…' + (busyAt && Date.now() - busyAt > 3000 ? ' ' + Math.round((Date.now() - busyAt) / 1000) + ' 秒' : '');
   else if (recOn && vad && vad.speaking) s = '🎙️ 聽你說…說完停一下';
+  else if (chat.drill) s = recOn ? '🔁 換你跟著說一次（或按「跳過」）' : '按麥克風，跟著老師說一次';
   else if (recOn) s = '輪到你了，直接用英文說';
   else s = canRec ? '按麥克風開始（按一次就好，之後會一直聽）' : '這個瀏覽器不能錄音，請用打字';
   const sc = document.querySelector('#stageBox .scene');
@@ -1238,7 +1260,7 @@ function finishUtterance(trim) {
   setTimeout(() => {
     let audio = '';
     try { audio = wav16(keep, r); } catch (e) { busy = false; renderStatus(); return; }
-    learnerTurn({audio});
+    (chat && chat.drill ? drillTurn : learnerTurn)({audio});
   }, 0);
 }
 function wav16(frames, rate) {
@@ -1366,8 +1388,8 @@ async function learnerTurn(inp) {
     'Reply with JSON only:\n{"heard": "", "english": true, "better": "", "note": "", "ok": "", "goals": [], "used": [], "reply": "", "reply_zh": ""}\n' +
     '"heard": exactly what the learner said, as they said it (keep their mistakes; keep any Chinese in Chinese characters). If the clip has no clear speech from the learner (silence, noise, coughing, background talk, music, or only a synthetic voice reading the partner\'s line), use "" for every text field.\n' +
     '"english": true if the learner mainly spoke English, false if mainly Chinese.\n' +
-    '"better": a more natural way a native speaker would say what the learner meant; "" if it is already natural and correct. If they spoke Chinese, "better" is how to say it in English. Keep their meaning and tone, keep it short.\n' +
-    '"note": one short sentence in Traditional Chinese on the key change; "" if "better" is "".\n' +
+    '"better": a more natural way a native speaker would say what the learner meant; "" if it is already natural, correct and clearly pronounced. If they spoke Chinese, "better" is how to say it in English. If the words were fine but a word was clearly mispronounced (hard for a native speaker to understand), give their sentence as "better" and explain the pronunciation in "note". Keep their meaning and tone, keep it short.\n' +
+    '"note": one short sentence in Traditional Chinese on the key change (wording or pronunciation); "" if "better" is "".\n' +
     '"ok": if "better" is "", a 2–6 word English compliment on something specific they did well; otherwise "".\n' +
     '"goals": the numbers of these goals that the learner achieved in this turn (be generous: an attempt in clear enough English counts): ' + (open.length ? open.join('; ') : 'none left, use []') + '.\n' +
     '"used": the numbers of these key phrases that the learner said in this turn (the same meaning in nearly the same words counts; small slips are fine): ' + (openP.length ? openP.join('; ') : 'none left, use []') + '.\n' +
@@ -1379,7 +1401,7 @@ async function learnerTurn(inp) {
     const heard = String(o.heard || inp.text || '').trim();
     if (!heard) { dropMsg(me); busy = false; renderStatus(); toast('沒聽清楚，再說一次'); return; }
     Object.assign(me, {wait: false, text: heard, better: String(o.better || '').trim(), note: String(o.note || '').trim(), ok: String(o.ok || '').trim()});
-    if (me.better && me.better.toLowerCase().replace(/[^a-z]/g, '') === heard.toLowerCase().replace(/[^a-z]/g, '')) { me.better = ''; me.note = ''; }
+    if (me.better && !me.note && me.better.toLowerCase().replace(/[^a-z]/g, '') === heard.toLowerCase().replace(/[^a-z]/g, '')) { me.better = ''; }
     // score the turn
     const english = o.english !== false && /[a-z]{2,}/i.test(heard) && !/[一-鿿]{4,}/.test(heard);
     const words = (heard.match(/[a-z']+/gi) || []).length;
@@ -1419,25 +1441,22 @@ async function learnerTurn(inp) {
     addFans(pts, newly.length ? '🎯' : '');
     const reply = String(o.reply || '').trim();
     busy = false;
-    if (reply) {
+    // the coach first says the more natural way, in Chinese with the English phrase in the middle
+    const coach = P.tips && P.tipVoice && me.better ? [
+      ['zh-TW', english ? ['你也可以這樣說', '更自然的說法是', '換個說法'][chat.turns % 3] : '這句英文可以說', 1.05],
+      ['coach-en', me.better, Math.max(0.7, +P.rate * 0.85)],
+      me.note ? ['zh-TW', me.note, 1.05] : null
+    ].filter(Boolean) : [];
+    if (coach.length && P.drill && reply) {
+      // then the learner repeats it until it sounds right (or three tries); the partner waits
+      const d = addMsg({who: 'drill', target: me.better, note: me.note, tries: 0, state: 'try'});
+      chat.drill = {id: d.id, reply, zh: String(o.reply_zh || '').trim()};
+      saveChat(); updMsg(d); renderStatus();
+      speakParts(coach.concat([['zh-TW', '換你跟著說一次', 1.05]]));
+    } else if (reply) {
       const x = addMsg({who: 'ai', text: reply, zh: String(o.reply_zh || '').trim()});
       updMsg(x);
-      // the coach first says the more natural way, in Chinese with the English phrase in the middle, then the partner carries on
-      const coach = P.tips && P.tipVoice && me.better ? [
-        ['zh-TW', english ? ['你也可以這樣說', '更自然的說法是', '換個說法'][chat.turns % 3] : '這句英文可以說', 1.05],
-        ['coach-en', me.better, Math.max(0.7, +P.rate * 0.85)],
-        me.note ? ['zh-TW', me.note, 1.05] : null
-      ].filter(Boolean) : [];
-      (async () => {
-        const t0 = speakTok;
-        for (let k = 0; k < coach.length; k++) {
-          await sayNow(x, coach[k][1], coach[k][2], coach[k][0]);
-          if (speakTok !== t0 + k + 1 || !chat || !chat.msgs.includes(x)) return;   // cut short by a tap: don't keep talking
-          await new Promise(r => setTimeout(r, 250));
-          if (speakTok !== t0 + k + 1) return;
-        }
-        sayNow(x, x.text, +P.rate);
-      })();
+      (async () => { if (await speakParts(coach) && chat && chat.msgs.includes(x)) sayNow(x, x.text, +P.rate); })();
     } else renderStatus();
   } catch (e) {
     busy = false;
@@ -1446,8 +1465,68 @@ async function learnerTurn(inp) {
     toast(gemErr(e), 5000);
   }
 }
+async function speakParts(parts) {
+  const t0 = speakTok, who = {id: -1, who: 'coach'};
+  for (let k = 0; k < parts.length; k++) {
+    await sayNow(who, parts[k][1], parts[k][2], parts[k][0]);
+    if (speakTok !== t0 + k + 1) return false;                // cut short by a tap: stop talking
+    await new Promise(r => setTimeout(r, 250));
+    if (speakTok !== t0 + k + 1) return false;
+  }
+  return true;
+}
+async function releaseDrill(state, words) {
+  const d = chat && chat.drill;
+  if (!d) return;
+  chat.drill = null;
+  const dm = chat.msgs.find(x => x.id === d.id);
+  if (dm) { dm.state = state; updMsg(dm); }
+  saveChat(); renderStatus();
+  if (words) await speakParts([['zh-TW', words, 1.05]]);
+  if (!chat) return;
+  const x = addMsg({who: 'ai', text: d.reply, zh: d.zh});
+  updMsg(x);
+  sayNow(x, x.text, +P.rate);
+}
+const wordsOf = t => String(t || '').toLowerCase().replace(/[’']/g, "'").match(/[a-z']+/g) || [];
+async function drillTurn(inp) {
+  const d = chat.drill, dm = chat.msgs.find(x => x.id === d.id);
+  if (!dm) { chat.drill = null; return; }
+  busy = true; renderStatus();
+  let heard = '', score = 0, pass = false, tip = '';
+  try {
+    if (inp.text) {
+      const want = wordsOf(dm.target), got = new Set(wordsOf(inp.text));
+      score = Math.round(want.filter(w => got.has(w)).length / Math.max(1, want.length) * 100);
+      heard = inp.text; pass = score >= 80; tip = pass ? '' : '有幾個字沒打到，再對照一次';
+    } else {
+      const o = await gemini([{text: 'A Taiwanese learner of English (native Mandarin) is repeating this target sentence aloud after their teacher: "' + dm.target + '"\n' +
+        'Judge the audio for both the words and the pronunciation: every word should be there, and each word should be pronounced clearly enough that a native speaker understands it easily (a Taiwanese accent is fine; wrong sounds such as th/s, l/r, v/w, missing final consonants or extra vowels are not).\n' +
+        'Reply with JSON only: {"heard": "what they actually said", "score": 0-100 for how closely and clearly they said the target, "pass": true or false (true when score is about 70 or more), "tip": "if not passed, one short, specific tip in Traditional Chinese (Taiwan) on the main problem, naming the word and how to say it; otherwise \"\""}. ' +
+        'If there is no clear speech, use "" for heard.'}, {inlineData: {mimeType: 'audio/wav', data: inp.audio}}], 0.2);
+      heard = String(o.heard || '').trim();
+      score = Math.max(0, Math.min(100, Math.round(+o.score || 0)));
+      pass = !!o.pass || score >= 75; tip = String(o.tip || '').trim();
+    }
+  } catch (e) {
+    busy = false; renderStatus(); toast(gemErr(e), 5000); return;
+  }
+  busy = false;
+  if (!heard) { renderStatus(); toast('沒聽清楚，再說一次'); return; }
+  dm.tries++; dm.last = {heard, score, tip};
+  if (pass) {
+    addFans(8, '🔁');
+    releaseDrill('pass', ['很好！', '說得很好！', '不錯喔，過關！'][dm.tries % 3]);
+  } else if (dm.tries >= 3) {
+    releaseDrill('done', '沒關係，多練幾次就會了，我們繼續聊');
+  } else {
+    updMsg(dm); saveChat(); renderStatus();
+    speakParts([['zh-TW', tip || '差一點，再試一次', 1.05], ['coach-en', dm.target, Math.max(0.7, +P.rate * 0.8)], ['zh-TW', '換你', 1.05]]);
+  }
+}
 async function hint() {
   if (!chat || busy) return;
+  if (chat.drill) { toast('先跟著老師說一次，或按「跳過」'); return; }
   const last = [...chat.msgs].reverse().find(x => x.who === 'ai' && !x.wait);
   const m = mission(chat.mid);
   const open = m.goals.filter((g, i) => !chat.done[i]).map(g => g[1]);
@@ -1975,7 +2054,7 @@ $('typeRow').onsubmit = e => {
   if (!t || busy) return;
   unlock(); stopSpeak();
   $('typeIn').value = '';
-  learnerTurn({text: t});
+  (chat.drill ? drillTurn : learnerTurn)({text: t});
 };
 $('helpBtn').onclick = hint;
 $('coreBtn').onclick = () => { if (chat) openCore(); };
@@ -1987,13 +2066,14 @@ function closeSum() { $('sumSheet').hidden = true; if (pendingLv != null) { cons
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const sh = b.closest('.sheet'); if (sh.id === 'sumSheet') { keepAct = null; closeSum(); } else sh.hidden = true; });
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) { if (s.id === 'sumSheet') { keepAct = null; closeSum(); } else s.hidden = true; } }));
 function openSettings() {
-  $('sName').value = P.name; $('sLevel').value = P.level; $('sTips').checked = P.tips; $('sTipV').checked = P.tipVoice; $('sZh').checked = P.zh; $('sRate').value = P.rate; $('sGap').value = P.gap; $('sVoice').value = P.voice;
+  $('sName').value = P.name; $('sLevel').value = P.level; $('sTips').checked = P.tips; $('sTipV').checked = P.tipVoice; $('sDrill').checked = P.drill; $('sZh').checked = P.zh; $('sRate').value = P.rate; $('sGap').value = P.gap; $('sVoice').value = P.voice;
   $('sKey').value = GKEY ? GKEY.slice(0, 6) + '…（已設定）' : '';
   $('setSheet').hidden = false;
 }
 $('moreBtn').onclick = openSettings;
 $('sName').onchange = e => { P.name = e.target.value.trim().slice(0, 30); saveSet(); };
 $('sLevel').onchange = e => { P.level = e.target.value; saveSet(); if (chat) { chat.level = P.level; saveChat(); } };
+$('sDrill').onchange = e => { P.drill = e.target.checked; saveSet(); };
 $('sTipV').onchange = e => { P.tipVoice = e.target.checked; saveSet(); };
 $('sTips').onchange = e => { P.tips = e.target.checked; saveSet(); if (view === 'chat') renderChat(); };
 $('sZh').onchange = e => { P.zh = e.target.checked; saveSet(); if (view === 'chat') renderChat(); };
