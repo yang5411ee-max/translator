@@ -620,7 +620,7 @@ function wordsUsed(m, heard) {
 const A_MISSIONS = [
   {id:'welcome', ch:'第一章 接待參訪團', em:'🤝', scene:'center', prop:'', name:'在門口歡迎參訪團', place:'新加坡社福參訪團抵達',
    story:'一個新加坡社福機構的參訪團來到新北市輔具資源中心，領隊 Ms. Tan 下了車，你在門口迎接。',
-   role:'You are Ms. Tan, leader of a delegation of eight social workers and therapists from a Singapore welfare organisation visiting the New Taipei City Assistive Technology Resource Center. The learner, the center\'s director, greets you at the entrance. Be warm and friendly; chat about your trip and the weather, introduce your group, and ask about the plan for the visit.',
+   role:'You are Ms. Tan, leader of a delegation of eight social workers and therapists from a Singapore welfare organisation visiting the New Taipei City Assistive Technology Resource Center. You have just arrived and stepped off the bus; the learner, the center\'s director and your host, comes to the entrance to meet you. You are the guest: say hello and who you are, then let the learner welcome you. Answer their questions about your trip, introduce your group, and ask about the plan for the visit.',
    goals:[['歡迎對方、自我介紹','welcomed the visitors and introduced themselves'],['說明今天的行程','explained today\'s schedule or plan'],['關心對方的需求（休息、洗手間、拍照）','asked about or offered help with the visitors\' needs (rest, restroom, photos)']]},
   {id:'intro', ch:'第一章 接待參訪團', em:'🏢', scene:'center', prop:'', name:'介紹輔具中心的服務', place:'評估、借用、維修、回收',
    story:'大家坐進會議室，Ms. Tan 想先了解輔具中心在做什麼。',
@@ -1330,7 +1330,8 @@ function basePrompt() {
     'Role-play: ' + m.role,
     m.goals.length ? 'The learner\'s goals in this scene: ' + m.goals.map((g, i) => `(${i}) ${g[1]}`).join('; ') + '. Steer the conversation so the learner gets natural chances to do the goals not done yet, without naming them.' : '',
     chat.twist >= 0 ? 'Surprise twist in this scene (play it out in character): ' + TWISTS[chat.twist][1] : '',
-    coreOf(m).p.length ? 'Key phrases the learner is practising here. Use one of them naturally in your line now and then, so they hear it in context: ' + coreOf(m).p.map(p => '"' + p[0] + '"').join(', ') + '.' : '',
+    coreOf(m).p.length ? 'These are the LEARNER\'s lines to practise (never say them yourself; they belong to the learner\'s role): ' + coreOf(m).p.map(p => '"' + p[0] + '"').join(', ') + '. Create natural moments that invite the learner to say them.' : '',
+    'Stay strictly in your own role. Never speak the learner\'s part or take over their job (for example, if the learner is the host, you are the guest: do not welcome them, show them around, or ask how their trip was).',
     'Your English level: ' + LEVELS[chat.level],
     'Stay in character. Be warm and fun. Keep each turn short and spoken (1–3 sentences, no lists, no emoji, no stage directions) and usually end with something easy to respond to.',
     'Write Chinese in Traditional Chinese as used in Taiwan.'
@@ -1341,7 +1342,7 @@ async function aiOpen() {
   const w = addMsg({who: 'ai', wait: true});
   updMsg(w); renderStatus();
   try {
-    const o = await gemini([{text: basePrompt() + '\n\nStart the scene with your first line, in character.\nReply with JSON only: {"reply": "your first line", "reply_zh": "its Chinese translation"}'}], 0.9);
+    const o = await gemini([{text: basePrompt() + '\n\nStart the scene with your first line, in character, as your own role only. Leave room for the learner to do their part (greet, explain, ask).\nReply with JSON only: {"reply": "your first line", "reply_zh": "its Chinese translation"}'}], 0.9);
     dropMsg(w);
     const x = addMsg({who: 'ai', text: String(o.reply || '').trim() || 'Hi! How are you doing today?', zh: String(o.reply_zh || '').trim()});
     busy = false; updMsg(x);
