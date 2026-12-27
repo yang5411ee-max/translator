@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="擴視機">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>擴視機</title>
+<style>
+/* A video magnifier for people with low vision, running on the phone or tablet they already own.
+   The look is the one these devices have always had: true black, signal yellow, pure white, nothing in between.
+   Contrast is the function here, so there are no greys, no shadows and no thin type. Few buttons, all large. */
+:root{color-scheme:dark;--ink:#000;--paper:#fff;--signal:#ffd400;--blue:#0b2e9e;--red:#ff3b30;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--paper);overflow:hidden;overscroll-behavior:none;
+  font:700 22px/1.45 "PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+:focus-visible{outline:4px solid var(--paper);outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,p,ol,ul{margin:0}
+svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* The camera feed is drawn on the canvas; the video element only has to stay alive in the page. */
+#cam{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1}
+
+#app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#000}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zone{position:absolute;left:0;right:0;height:50%;pointer-events:none}
+#zin{top:0}#zout{bottom:0}
+
+/* Reading line and mask */
+#line{position:absolute;background:var(--red);box-shadow:0 0 0 2px #000;pointer-events:none}
+.gh #line{left:0;right:0;top:50%;height:6px;margin-top:-3px}
+.gv #line{top:0;bottom:0;left:50%;width:6px;margin-left:-3px}
+.mask{position:absolute;background:#000;pointer-events:none}
+.gh #maskA{left:0;right:0;top:0;height:calc(50% - var(--win)/2)}
+.gh #maskB{left:0;right:0;bottom:0;height:calc(50% - var(--win)/2)}
+.gv #maskA{top:0;bottom:0;left:0;width:calc(50% - var(--win)/2)}
+.gv #maskB{top:0;bottom:0;right:0;width:calc(50% - var(--win)/2)}
+#peek{position:absolute;border:5px solid var(--signal);box-shadow:0 0 0 3px #000,0 0 0 200vmax rgba(0,0,0,.45);pointer-events:none}
+#ring{position:absolute;inset:0;box-shadow:inset 0 0 0 9vmin #fff;pointer-events:none}
+
+#chip{position:absolute;left:calc(10px + var(--sal));top:calc(10px + var(--sat));padding:2px 14px 4px;border:3px solid var(--signal);border-radius:14px;
+  background:#000;color:var(--signal);font-size:30px;font-weight:900;line-height:1.3;pointer-events:none;display:flex;align-items:center;gap:10px}
+#chip small{font-size:20px;color:#fff;font-weight:800}
+#toast{position:absolute;left:50%;top:calc(76px + var(--sat));transform:translateX(-50%);max-width:92%;padding:8px 22px 10px;border-radius:18px;
+  background:#000;color:#fff;border:3px solid #fff;font-size:30px;font-weight:900;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
+#toast.on{opacity:1}
+.hint{position:absolute;left:50%;transform:translateX(-50%);padding:4px 18px 6px;border-radius:14px;background:#000;color:var(--signal);
+  border:3px solid var(--signal);font-size:24px;font-weight:900;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}
+.hints .hint{opacity:1}
+#hin{top:calc(132px + var(--sat))}#hout{bottom:20px}
+.float{position:absolute;bottom:12px;border-radius:18px;background:#000;border:3px solid #fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900}
+.float:active{background:#fff;color:#000;border-color:#fff}
+#rot{left:calc(12px + var(--sal));width:84px;height:84px;font-size:20px}
+#rot svg{width:32px;height:32px}
+#shr{right:calc(12px + var(--sar));width:112px;height:104px;font-size:26px;background:var(--signal);border-color:#000;color:#000;box-shadow:0 0 0 3px var(--signal)}
+#shr svg{width:42px;height:42px;stroke-width:2.8}
+#shr:disabled{opacity:.55}
+
+/* Toolbar: the same few buttons in the same places, so the hand learns where each one is */
+#bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;background:#000;border-top:4px solid var(--signal);
+  padding:8px calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal))}
+.tb{min-height:80px;border:3px solid #fff;border-radius:16px;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;font-size:20px;font-weight:900;line-height:1.1}
+.tb svg{width:34px;height:34px}
+.tb:active,.tb[aria-pressed="true"]{background:var(--signal);color:#000;border-color:var(--signal)}
+.tb.main{border-color:var(--signal);color:var(--signal)}
+.tb.main[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+#sw{width:34px;height:34px;border-radius:50%;border:3px solid currentColor}
+@media (orientation:landscape){
+  #app{grid-template-rows:none;grid-template-columns:minmax(0,1fr) auto}
+  #bar{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:minmax(0,1fr);width:calc(112px + var(--sar));border-top:0;border-left:4px solid var(--signal);
+    padding:calc(6px + var(--sat)) calc(6px + var(--sar)) calc(6px + var(--sab)) 6px}
+  .tb{min-height:0}
+  @media (max-height:420px){.tb{font-size:17px}.tb svg,#sw{width:26px;height:26px}}
+}
+
+/* Settings sheet: covers the lower part only, so the picture stays visible while adjusting it */
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:66vh;max-height:66dvh;overflow-y:auto;overscroll-behavior:contain;background:#000;border-top:5px solid var(--signal);
+  padding:0 calc(14px + var(--sar)) calc(18px + var(--sab)) calc(14px + var(--sal));z-index:20;touch-action:pan-y}
+@media (orientation:landscape){#sheet{left:auto;top:0;width:min(60vw,520px);max-height:none;border-top:0;border-left:5px solid var(--signal);padding-top:var(--sat)}}
+#sheet header{position:sticky;top:0;background:#000;display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:3px solid #fff;z-index:1}
+#sheet h2{font-size:30px;font-weight:900;color:var(--signal)}
+.row{padding:16px 0;border-bottom:2px solid #fff}
+.row h3{font-size:24px;font-weight:900;margin-bottom:10px}
+.row p{font-size:20px;font-weight:700;margin:-4px 0 10px}
+.btn{min-height:64px;padding:8px 20px;border:3px solid #fff;border-radius:16px;background:#000;color:#fff;font-size:24px;font-weight:900}
+.btn:active{background:#fff;color:#000}
+.btn.primary{background:var(--signal);border-color:var(--signal);color:#000}
+.btn.primary:active{background:#fff;border-color:#fff}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.seg .btn{padding:8px 4px}
+.seg .btn[aria-pressed="true"],.sw[aria-pressed="true"]{background:var(--signal);border-color:var(--signal);color:#000}
+.step{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;gap:8px;align-items:center}
+.step .btn{font-size:36px;padding:0}
+.step output{font-size:28px;font-weight:900;text-align:center;color:var(--signal)}
+.sw{min-width:120px}
+.line2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.line2 h3{margin:0}
+#swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.swt{min-height:64px;border:3px solid #fff;box-shadow:inset 0 0 0 3px #000;border-radius:14px;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px}
+.swt[aria-pressed="false"]{opacity:.5;text-decoration:line-through;text-decoration-thickness:3px}
+.swt[aria-pressed="true"]::before{content:"✓"}
+.stack{display:grid;gap:10px}
+.fine{font-size:19px;font-weight:700;padding:16px 0 0}
+
+/* Full-screen pages: start, how-to, add to home screen */
+.page{position:fixed;inset:0;background:#000;z-index:30;overflow-y:auto;display:flex;
+  padding:calc(20px + var(--sat)) calc(22px + var(--sar)) calc(20px + var(--sab)) calc(22px + var(--sal))}
+.page .in{margin:auto;width:100%;max-width:560px;display:grid;gap:18px}
+.chart{display:flex;align-items:baseline;gap:.35em;color:var(--signal);font-weight:900;line-height:1}
+.chart span:nth-child(1){font-size:14px}.chart span:nth-child(2){font-size:24px}.chart span:nth-child(3){font-size:42px}
+.chart span:nth-child(4){font-size:74px}.chart span:nth-child(5){font-size:130px}
+h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spacing:.02em}
+.page h2{font-size:38px;font-weight:900;color:var(--signal);line-height:1.2}
+.lead{font-size:26px;font-weight:800}
+.page p{font-size:23px}
+.page .btn.primary{min-height:88px;font-size:32px;width:100%}
+.note{border:3px solid var(--signal);border-radius:16px;padding:12px 16px}
+.err{border-color:var(--red)}
+.how{list-style:none;padding:0;display:grid;gap:14px}
+.how li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;font-size:25px;font-weight:800}
+.how li b{display:block;color:var(--signal);font-size:27px;font-weight:900}
+.how .ico{width:64px;height:64px;border:3px solid #fff;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900}
+.how .ico svg{width:36px;height:36px}
+.steps{padding:0;list-style:none;counter-reset:n;display:grid;gap:14px}
+.steps li{counter-increment:n;display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;font-size:25px;font-weight:800}
+.steps li::before{content:counter(n);width:56px;height:56px;border-radius:50%;background:var(--signal);color:#000;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
+.steps svg{width:34px;height:34px;vertical-align:-8px;margin:0 2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ver{font-size:18px;font-weight:700}
+@media (prefers-reduced-motion:reduce){#toast,.hint{transition:none}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+
+<div id="app">
+  <main id="stage" class="gh">
+    <canvas id="gl" aria-label="放大後的畫面"></canvas>
+    <div id="maskA" class="mask" hidden></div><div id="maskB" class="mask" hidden></div>
+    <div id="line" hidden></div>
+    <div id="peek" hidden></div>
+    <div id="ring" hidden></div>
+    <button id="zin" class="zone" aria-label="放大"></button>
+    <button id="zout" class="zone" aria-label="縮小"></button>
+    <div id="chip" aria-hidden="true"><span id="chipZ">2倍</span><small id="chipM"></small></div>
+    <div id="hin" class="hint" aria-hidden="true">點上半邊　放大</div>
+    <div id="hout" class="hint" aria-hidden="true">點下半邊　縮小</div>
+    <div id="toast" aria-hidden="true"></div>
+    <button id="rot" class="float" hidden aria-label="把照片轉九十度">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>轉向
+    </button>
+    <button id="shr" class="float" hidden aria-label="分享這張照片，可以交給 Gemini 或 Google 辨識">
+      <svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>分享
+    </button>
+  </main>
+
+  <nav id="bar" aria-label="工具列">
+    <button id="bColor" class="tb" aria-label="換配色"><span id="sw"></span>配色</button>
+    <button id="bGuide" class="tb" aria-label="導讀線與遮罩">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M3 18h18" stroke-width="1.6"/><path d="M2 12h20" stroke-width="4"/></svg>導讀
+    </button>
+    <button id="bFreeze" class="tb main" aria-pressed="false">
+      <svg id="icFreeze" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg><span id="lbFreeze">凍結</span>
+    </button>
+    <button id="bLight" class="tb" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span id="lbLight">燈</span>
+    </button>
+    <button id="bMore" class="tb" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>更多
+    </button>
+  </nav>
+</div>
+
+<section id="sheet" hidden aria-label="更多設定">
+  <header><h2>更多</h2><button id="sheetX" class="btn primary">關閉</button></header>
+  <div class="row"><h3>模式</h3>
+    <div class="seg" id="segMode">
+      <button class="btn" data-v="near">看近</button><button class="btn" data-v="far">看遠</button><button class="btn" data-v="mirror">鏡子</button>
+    </div>
+  </div>
+  <div class="row"><h3>亮度</h3><div class="step">
+    <button class="btn" data-k="bright" data-d="-1" aria-label="亮度減少">－</button><output id="oBright">標準</output><button class="btn" data-k="bright" data-d="1" aria-label="亮度增加">＋</button></div></div>
+  <div class="row"><h3>對比</h3><div class="step">
+    <button class="btn" data-k="contrast" data-d="-1" aria-label="對比減少">－</button><output id="oContrast">標準</output><button class="btn" data-k="contrast" data-d="1" aria-label="對比增加">＋</button></div></div>
+  <div class="row"><h3>字的邊緣銳利</h3><div class="step">
+    <button class="btn" data-k="sharp" data-d="-1" aria-label="銳利減少">－</button><output id="oSharp">1</output><button class="btn" data-k="sharp" data-d="1" aria-label="銳利增加">＋</button></div></div>
+  <div class="row" id="rowKey"><div class="line2"><h3>拉正</h3><button id="tKey" class="btn sw" role="switch" aria-checked="false">關</button></div>
+    <p style="margin:10px 0 0">手機斜斜拿的時候，把變成梯形的字拉回方正。</p></div>
+  <div class="row"><h3>導讀線的方向</h3>
+    <div class="seg" id="segDir"><button class="btn" data-v="h">橫排字</button><button class="btn" data-v="v">直排字</button></div></div>
+  <div class="row"><h3>遮罩露出多寬</h3>
+    <div class="seg" id="segMask"><button class="btn" data-v="0">窄</button><button class="btn" data-v="1">中</button><button class="btn" data-v="2">寬</button></div></div>
+  <div class="row"><h3>「配色」按鈕輪流哪幾種</h3><div id="swatches"></div></div>
+  <div class="row" id="rowCam" hidden><div class="line2"><h3>鏡頭</h3><button id="bCam" class="btn">換鏡頭</button></div>
+    <p style="margin:10px 0 0">靠近看會糊的話，換一顆鏡頭試試。</p></div>
+  <div class="row"><div class="line2"><h3>語音提示</h3><button id="tVoice" class="btn sw" role="switch" aria-checked="true">開</button></div></div>
+  <div class="row" id="rowVib"><div class="line2"><h3>震動</h3><button id="tVib" class="btn sw" role="switch" aria-checked="true">開</button></div></div>
+  <div class="row stack">
+    <button id="bHelp" class="btn">怎麼用</button>
+    <button id="bA2hs" class="btn">加到主畫面的教學</button>
+    <button id="bReset" class="btn">全部還原成原本的設定</button>
+  </div>
+  <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
+  <p class="fine ver">擴視機 試用版 1.0</p>
+</section>
+
+<section id="start" class="page" aria-labelledby="t1">
+  <div class="in">
+    <div class="chart" aria-hidden="true"><span>字</span><span>字</span><span>字</span><span>字</span><span>字</span></div>
+    <h1 id="t1">擴視機</h1>
+    <p class="lead">用手機的鏡頭，把字放大、把顏色變清楚。</p>
+    <p id="inApp" class="note" hidden>你現在是在 LINE 或臉書裡面打開的，相機可能不能用。請按右上角的選單，選「用預設瀏覽器開啟」。</p>
+    <p id="startErr" class="note err" hidden></p>
+    <button id="bStart" class="btn primary">開始使用</button>
+    <p id="startTip">按下去以後，手機會問可不可以使用相機，請按「允許」。</p>
+    <p>畫面只在這支手機裡處理，不會上傳。</p>
+    <p class="ver">試用版</p>
+  </div>
+</section>
+
+<section id="coach" class="page" hidden aria-labelledby="t2">
+  <div class="in">
+    <h2 id="t2">怎麼用</h2>
+    <ul class="how">
+      <li><span class="ico">＋</span><span><b>點畫面上半邊</b>放大</span></li>
+      <li><span class="ico">－</span><span><b>點畫面下半邊</b>縮小</span></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="9" y="9" width="7" height="6"/></svg></span><span><b>按住畫面不放</b>看全貌，放開就回來</span></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></span><span><b>按「凍結」</b>畫面停住，可以拿近慢慢看，用手指移動</span></li>
+    </ul>
+    <div class="two"><button id="coachRead" class="btn">唸給我聽</button><button id="coachOk" class="btn primary" style="min-height:64px;font-size:26px">知道了</button></div>
+  </div>
+</section>
+
+<section id="a2hs" class="page" hidden aria-labelledby="t3">
+  <div class="in">
+    <h2 id="t3">加到主畫面</h2>
+    <p class="lead">加好以後，手機桌面會多一個「擴視機」圖示，下次點它就能打開。</p>
+    <div id="a2hsBody" class="stack"></div>
+    <div class="two"><button id="a2hsRead" class="btn">唸給我聽</button><button id="a2hsLater" class="btn">以後再說</button></div>
+  </div>
+</section>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const D=Math.PI/180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const LS='kuoshiji.v1';
+const STEPS=[1,1.5,2,2.5,3,4,5,6,8,10,12,16,20,24];
+const HW_CAP=4;            // use the camera's own zoom up to this ratio, enlarge the picture beyond it
+const UA=navigator.userAgent;
+const IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ANDROID=/Android/i.test(UA);
+const INAPP=/Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger/i.test(UA);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+
+const COLORS=[
+  {id:'full',name:'原色'},
+  {id:'wb',name:'白底黑字',paper:[1,1,1],ink:[0,0,0]},
+  {id:'bw',name:'黑底白字',paper:[0,0,0],ink:[1,1,1]},
+  {id:'by',name:'黑底黃字',paper:[0,0,0],ink:[1,.83,0]},
+  {id:'yb',name:'黃底黑字',paper:[1,.83,0],ink:[0,0,0]},
+  {id:'uy',name:'藍底黃字',paper:[.04,.18,.62],ink:[1,.85,0]},
+  {id:'yu',name:'黃底藍字',paper:[1,.85,0],ink:[.04,.18,.62]},
+  {id:'bg',name:'黑底綠字',paper:[0,0,0],ink:[.2,1,.3]}
+];
+const MODES={near:'看近',far:'看遠',mirror:'鏡子'};
+const DEF={mode:'near',zoom:{near:2,far:4,mirror:1.5},color:{near:'full',far:'full',mirror:'full'},
+  enabled:['full','wb','bw','by','yb','uy'],guide:0,guideDir:'h',maskH:1,bright:0,contrast:0,sharp:1,
+  voice:true,vib:true,keystone:false,camId:'',seen:false,opens:0,a2hsDone:false};
+const RANGE={bright:[-3,3],contrast:[-3,3],sharp:[0,4]};
+
+/* ---------- settings (kept in this browser only) ---------- */
+function load(){
+  let s={};try{s=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
+  const o=JSON.parse(JSON.stringify(DEF));
+  for(const k in o){
+    if(!(k in s)||typeof s[k]!==typeof o[k])continue;
+    if(Array.isArray(o[k])){if(Array.isArray(s[k]))o[k]=s[k]}
+    else if(o[k]&&typeof o[k]==='object')Object.assign(o[k],s[k]);
+    else o[k]=s[k];
+  }
+  const ids=COLORS.map(c=>c.id);
+  if(!MODES[o.mode])o.mode='near';
+  o.enabled=o.enabled.filter(i=>ids.includes(i));if(!o.enabled.length)o.enabled=DEF.enabled.slice();
+  for(const m in MODES){if(!ids.includes(o.color[m]))o.color[m]='full';o.zoom[m]=clamp(+o.zoom[m]||1,1,24)}
+  for(const k in RANGE)o[k]=clamp(Math.round(+o[k]||0),RANGE[k][0],RANGE[k][1]);
+  o.guide=clamp(o.guide|0,0,2);o.maskH=clamp(o.maskH|0,0,2);if(o.guideDir!=='v')o.guideDir='h';
+  return o;
+}
+let S=load(),saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}},150)}
+
+/* ---------- runtime state ---------- */
+const video=$('cam'),stage=$('stage'),cv=$('gl');
+const st={frozen:false,rot:0,pan:[0,0],hw:1,hwMin:1,hwMax:1,hwOK:false,torchOK:false,torch:false,ring:false,peek:false,
+  srcW:0,srcH:0,px:1,cssPx:1,Hf:null,shareFile:null,shareTok:0,started:false,camBusy:false,backs:[]};
+let stream=null,track=null,dirty=true;
+const fz=document.createElement('canvas');   // the frozen frame, in its original colours
+
+/* ---------- voice, vibration, toast ---------- */
+let zhVoice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();zhVoice=v.find(x=>/zh[-_]TW/i.test(x.lang))||v.find(x=>/^zh/i.test(x.lang))||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+function speak(t,force){
+  if((!S.voice&&!force)||!('speechSynthesis' in window))return;
+  try{
+    const go=()=>{const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=1.05;if(zhVoice)u.voice=zhVoice;speechSynthesis.speak(u)};
+    if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,70)}else go();
+  }catch(e){}
+}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+function vib(p){if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+let toastT=0;
+function toast(t,say){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),1600);if(say!==false)speak(say||t)}
+
+/* ---------- WebGL: one pass does zoom, pan, rotation, keystone, sharpening and the colour schemes ---------- */
+const VS=v2=>(v2?'#version 300 es\n#define ATTR in\n#define VARY out\n':'#define ATTR attribute\n#define VARY varying\n')+
+'ATTR vec2 aPos;VARY vec2 vPos;void main(){vPos=aPos;gl_Position=vec4(aPos,0.0,1.0);}';
+const FS_BODY=`
+uniform sampler2D uTex;
+uniform vec2 uRes,uSrc,uPan,uRot;
+uniform float uPx,uMirror,uTwo,uBright,uContrast,uSharp,uSoft,uBias,uAdapt;
+uniform mat3 uH;
+uniform vec3 uInk,uPaper;
+VARY vec2 vPos;
+float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+void main(){
+  vec2 s=vPos*0.5*uRes; s.y=-s.y;
+  s=vec2(uRot.x*s.x+uRot.y*s.y,-uRot.y*s.x+uRot.x*s.y);
+  s.x*=uMirror;
+  vec3 h=uH*vec3(s*uPx+uPan,1.0);
+  vec2 uv=h.xy/max(h.z,1e-4)/uSrc+0.5;
+  float inside=step(0.0,uv.x)*step(0.0,uv.y)*step(uv.x,1.0)*step(uv.y,1.0)*step(1e-4,h.z);
+  vec2 t=1.25/uSrc;
+  vec3 c=TEX(uTex,uv).rgb;
+  vec3 n=TEX(uTex,uv+vec2(0.0,-t.y)).rgb+TEX(uTex,uv+vec2(0.0,t.y)).rgb+TEX(uTex,uv+vec2(-t.x,0.0)).rgb+TEX(uTex,uv+vec2(t.x,0.0)).rgb;
+  c+=uSharp*(c-0.25*n);
+  float L=lum(c),Lm=0.5,G=0.5;
+#ifdef LOD
+  Lm=lum(textureLod(uTex,uv,7.0).rgb);
+  G=lum(textureLod(uTex,vec2(0.5),20.0).rgb);
+#endif
+  // Two-colour schemes: compare each point with the brightness around it, so a shadow across the page does not turn black.
+  float v=L-(mix(G,Lm,uAdapt)-uBias);
+#ifdef DERIV
+  float w=max(fwidth(v)*0.75,uSoft);
+#else
+  float w=max(0.02,uSoft);
+#endif
+  vec3 two=mix(uInk,uPaper,smoothstep(-w,w,v));
+  vec3 full=(c-0.5)*uContrast+0.5+uBright;
+  FRAG=vec4(clamp(mix(full,two,uTwo),0.0,1.0)*inside,1.0);
+}`;
+let gl=null,gl2=false,prog=null,U={},tex=null,glOK=false;
+function initGL(){
+  glOK=false;
+  const opt={alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'};
+  gl=cv.getContext('webgl2',opt);gl2=!!gl;
+  if(!gl)gl=cv.getContext('webgl',opt)||cv.getContext('experimental-webgl',opt);
+  if(!gl)return false;
+  const deriv=gl2||!!gl.getExtension('OES_standard_derivatives');
+  const head=gl2?'#version 300 es\nprecision highp float;\n#define TEX texture\n#define VARY in\n#define LOD 1\n#define DERIV 1\nout vec4 outC;\n#define FRAG outC\n'
+    :(deriv?'#extension GL_OES_standard_derivatives : enable\n#define DERIV 1\n':'')+
+     '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#define TEX texture2D\n#define VARY varying\n#define FRAG gl_FragColor\n';
+  const mk=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null}return s};
+  const vs=mk(gl.VERTEX_SHADER,VS(gl2)),fs=mk(gl.FRAGMENT_SHADER,head+FS_BODY);
+  if(!vs||!fs)return false;
+  prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));return false}
+  gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'aPos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  U={};['uTex','uRes','uSrc','uPan','uRot','uPx','uMirror','uTwo','uBright','uContrast','uSharp','uSoft','uBias','uAdapt','uH','uInk','uPaper']
+    .forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+  tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl2?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.uniform1i(U.uTex,0);
+  glOK=true;
+  if(st.frozen&&fz.width)upload(fz,fz.width,fz.height);
+  return true;
+}
+function upload(src,w,h){
+  if(!glOK||!w||!h)return;
+  try{
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+    if(gl2)gl.generateMipmap(gl.TEXTURE_2D);
+    st.srcW=w;st.srcH=h;
+  }catch(e){}
+}
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();glOK=false});
+cv.addEventListener('webglcontextrestored',()=>{initGL();dirty=true});
+
+/* ---------- zoom ---------- */
+const zoomNow=()=>S.zoom[S.mode];
+const minZoom=()=>st.frozen?st.hw:1;
+const baseZoom=()=>st.frozen?st.hw:1;                 // what "the whole picture" means right now
+const effZoom=()=>st.peek?baseZoom():zoomNow();
+const digital=()=>Math.max(1,effZoom()/st.hw);        // enlargement done on screen, after the camera's own zoom
+const hwCapRatio=()=>Math.min(st.hwMax/st.hwMin,HW_CAP);
+function hwTarget(){return clamp(st.peek?1:zoomNow(),1,hwCapRatio())}
+function zLabel(z){const r=Math.round(z*10)/10;return (r%1===0?String(r):r.toFixed(1))+'倍'}
+function setZoom(z,quiet){
+  z=clamp(z,minZoom(),24);
+  S.zoom[S.mode]=z;$('chipZ').textContent=zLabel(z);
+  if(!st.frozen)pushCam();
+  dirty=true;save();
+  if(!quiet){vib(12);toast(zLabel(z))}
+}
+function zoomStep(dir){
+  const z=zoomNow(),lo=minZoom();let n;
+  if(dir>0)n=STEPS.find(v=>v>z+.01);else n=STEPS.slice().reverse().find(v=>v<z-.01&&v>=lo-.01);
+  if(n===undefined&&dir<0&&z>lo+.01)n=lo;
+  if(n===undefined){vib([30,50,30]);toast(dir>0?'已經最大':'已經最小');return}
+  setZoom(n);
+}
+
+/* ---------- camera ---------- */
+function stopCam(){
+  if(stream){stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}})}
+  stream=null;track=null;st.hwOK=false;st.torchOK=false;st.hw=st.frozen?st.hw:1;
+}
+async function startCam(){
+  if(st.camBusy)return;st.camBusy=true;
+  try{
+    stopCam();
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){const e=new Error('nomedia');e.name='NoMedia';throw e}
+    const base={width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30},zoom:true};   // zoom:true asks for the camera's own zoom where the browser treats it as a separate permission
+    const mirror=S.mode==='mirror';
+    const want=mirror?{...base,facingMode:{ideal:'user'}}:S.camId?{...base,deviceId:{exact:S.camId}}:{...base,facingMode:{ideal:'environment'}};
+    try{stream=await navigator.mediaDevices.getUserMedia({video:want,audio:false})}
+    catch(e){
+      if(!mirror&&S.camId){S.camId='';save();stream=await navigator.mediaDevices.getUserMedia({video:{...base,facingMode:{ideal:'environment'}},audio:false})}
+      else throw e;
+    }
+    track=stream.getVideoTracks()[0];
+    track.addEventListener('ended',()=>{if(document.visibilityState==='visible'&&st.started)setTimeout(startCam,400)});
+    video.srcObject=stream;
+    try{await video.play()}catch(e){}
+    armFrames();
+    readCaps();setTimeout(readCaps,700);setTimeout(readCaps,2200);
+    listCams();
+  }finally{st.camBusy=false}
+}
+function readCaps(){
+  if(!track)return;
+  let c={};try{c=track.getCapabilities?track.getCapabilities():{}}catch(e){}
+  const hadTorch=st.torchOK;
+  const z=c.zoom;
+  if(z&&typeof z.max==='number'&&z.max>z.min*1.05&&z.min>0){st.hwOK=true;st.hwMin=z.min;st.hwMax=z.max}
+  st.torchOK=S.mode!=='mirror'&&!!c.torch;
+  if(st.torchOK!==hadTorch)ui();
+  const adv=[];
+  if(c.focusMode&&c.focusMode.includes&&c.focusMode.includes('continuous'))adv.push({focusMode:'continuous'});
+  if(adv.length)track.applyConstraints({advanced:adv}).catch(()=>{});
+  pushCam();
+}
+let applying=false,again=false;
+async function pushCam(){
+  // Send the camera's own zoom and the torch together; whichever the camera refuses is dropped and done on screen instead.
+  if(!track)return;
+  if(applying){again=true;return}
+  applying=true;
+  do{
+    again=false;const t=track;if(!t)break;
+    let z=null;
+    if(st.hwOK&&!st.frozen)z=clamp(st.hwMin*hwTarget(),st.hwMin,st.hwMax);
+    if(z!==null){
+      try{await t.applyConstraints({advanced:[{zoom:z}]});if(t===track&&!st.frozen)st.hw=z/st.hwMin}
+      catch(e){if(t===track){st.hwOK=false;if(!st.frozen)st.hw=1}}
+    }
+    if(st.torchOK&&t===track){
+      try{await t.applyConstraints({advanced:[{torch:st.torch}]})}
+      catch(e){st.torchOK=false;st.torch=false;ui()}
+    }
+    dirty=true;
+  }while(again);
+  applying=false;
+}
+async function listCams(){
+  try{
+    const ds=await navigator.mediaDevices.enumerateDevices();
+    st.backs=ds.filter(d=>d.kind==='videoinput'&&d.label&&!/front|user|前/i.test(d.label));
+    $('rowCam').hidden=st.backs.length<2||S.mode==='mirror';
+  }catch(e){}
+}
+async function nextCam(){
+  if(st.backs.length<2)return;
+  let cur='';try{cur=track.getSettings().deviceId||''}catch(e){}
+  const i=st.backs.findIndex(d=>d.deviceId===cur),n=(i+1)%st.backs.length;
+  S.camId=st.backs[n].deviceId;save();st.torch=false;
+  if(st.frozen)unfreeze(true);
+  try{await startCam();toast('鏡頭 '+(n+1))}catch(e){camFail(e)}
+  ui();
+}
+
+/* frames: upload a new texture only when the camera really delivered one */
+const RVFC='requestVideoFrameCallback' in HTMLVideoElement.prototype;
+let fresh=false,vfTok=0,lastT=-1;
+function armFrames(){if(!RVFC)return;const tok=++vfTok;const cb=()=>{if(tok!==vfTok)return;fresh=true;video.requestVideoFrameCallback(cb)};video.requestVideoFrameCallback(cb)}
+
+/* ---------- keystone ("拉正"): rotate the picture as if the phone were held square to the page ---------- */
+let grav=null,sensors=false,sensorSeen=false,lookDown=true;
+const IDENT=new Float32Array([1,0,0,0,1,0,0,0,1]);
+function screenAngle(){
+  if(screen.orientation&&typeof screen.orientation.angle==='number')return screen.orientation.angle;
+  return typeof window.orientation==='number'?(window.orientation+360)%360:0;
+}
+function onOri(e){
+  if(e.beta==null||e.gamma==null)return;
+  sensorSeen=true;
+  const b=e.beta*D,g=e.gamma*D;
+  // "down" in the device's own axes, then in screen axes, then as the back camera sees it (x right, y down, z forward)
+  const dx=Math.cos(b)*Math.sin(g),dy=-Math.sin(b),dz=-Math.cos(b)*Math.cos(g);
+  const a=screenAngle()*D,c=Math.cos(a),s=Math.sin(a);
+  const v=[dx*c-dy*s,-(dx*s+dy*c),-dz];
+  if(!grav)grav=v;else{const k=.18;grav=[grav[0]+(v[0]-grav[0])*k,grav[1]+(v[1]-grav[1])*k,grav[2]+(v[2]-grav[2])*k]}
+  const n=Math.hypot(grav[0],grav[1],grav[2])||1;grav=[grav[0]/n,grav[1]/n,grav[2]/n];
+  if(S.keystone&&!st.frozen)dirty=true;
+}
+async function sensorsOn(){
+  try{
+    if(typeof DeviceOrientationEvent==='undefined')return false;
+    // iPhone asks the person here; elsewhere the answer is not reliable, so listen anyway and let the check below decide
+    if(typeof DeviceOrientationEvent.requestPermission==='function'){try{await DeviceOrientationEvent.requestPermission()}catch(e){}}
+    if(!sensors){addEventListener('deviceorientation',onOri);sensors=true}
+    return true;
+  }catch(e){return false}
+}
+function computeH(){
+  if(!S.keystone||S.mode==='mirror'||!grav||!st.srcW)return IDENT;
+  const gx=grav[0],gy=grav[1],gz=grav[2];
+  // Page on a table: aim straight down. Sign on a wall: aim level. In between, keep whichever was in use.
+  if(gz>.57)lookDown=true;else if(gz<.42)lookDown=false;
+  let t;
+  if(lookDown)t=[gx,gy,gz];
+  else{t=[-gz*gx,-gz*gy,1-gz*gz];const n=Math.hypot(t[0],t[1],t[2]);if(n<1e-3)return IDENT;t=[t[0]/n,t[1]/n,t[2]/n]}
+  let ang=Math.acos(clamp(t[2],-1,1));
+  let ax=-t[1],ay=t[0];const an=Math.hypot(ax,ay);
+  if(an<1e-4||ang<1.5*D)return IDENT;
+  ax/=an;ay/=an;ang=Math.min(ang,50*D);
+  const c=Math.cos(ang),s=Math.sin(ang),C=1-c;
+  const A=[[c+ax*ax*C,ax*ay*C,ay*s],[ax*ay*C,c+ay*ay*C,-ax*s],[-ay*s,ax*s,c]];   // straightened view -> real camera
+  const f=.8*Math.max(st.srcW,st.srcH)*st.hw,k=[f,f,1];
+  const M=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)M[i][j]=k[i]*A[i][j]/k[j];
+  // keep the middle of the picture in the middle, at its original size
+  const px=f*A[2][0]/A[2][2],py=f*A[2][1]/A[2][2];
+  const map=(x,y)=>{const w=M[2][0]*x+M[2][1]*y+M[2][2];return[(M[0][0]*x+M[0][1]*y+M[0][2])/w,(M[1][0]*x+M[1][1]*y+M[1][2])/w]};
+  const p0=map(px,py),p1=map(px+1,py),p2=map(px,py+1);
+  const det=Math.abs((p1[0]-p0[0])*(p2[1]-p0[1])-(p1[1]-p0[1])*(p2[0]-p0[0]))||1;
+  const sc=1/Math.sqrt(det);
+  const H=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<3;i++){H[i][0]=M[i][0]*sc;H[i][1]=M[i][1]*sc;H[i][2]=M[i][0]*px+M[i][1]*py+M[i][2]}
+  return new Float32Array([H[0][0],H[1][0],H[2][0],H[0][1],H[1][1],H[2][1],H[0][2],H[1][2],H[2][2]]);
+}
+
+/* ---------- drawing ---------- */
+let cssW=1,cssH=1;
+function fit(){
+  const r=stage.getBoundingClientRect();cssW=Math.max(1,r.width);cssH=Math.max(1,r.height);
+  let k=Math.min(window.devicePixelRatio||1,3),w=Math.round(cssW*k),h=Math.round(cssH*k);
+  const MAX=3.2e6;if(w*h>MAX){const q=Math.sqrt(MAX/(w*h));w=Math.round(w*q);h=Math.round(h*q)}
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  dirty=true;
+}
+function viewGeom(){
+  const W=cv.width,H=cv.height,odd=st.rot%2===1;
+  const ew=odd?st.srcH:st.srcW,eh=odd?st.srcW:st.srcH;
+  const s0=Math.max(W/ew,H/eh);
+  const px=1/(s0*digital());
+  // how far the centre may move before the picture's edge comes into view
+  const ex=(odd?H:W)*px/2,ey=(odd?W:H)*px/2;
+  return{W,H,px,mx:Math.max(0,st.srcW/2-ex),my:Math.max(0,st.srcH/2-ey)};
+}
+function draw(){
+  if(!glOK||!st.srcW)return;
+  const g=viewGeom();st.px=g.px;st.cssPx=g.px*g.W/cssW;
+  st.pan[0]=clamp(st.pan[0],-g.mx,g.mx);st.pan[1]=clamp(st.pan[1],-g.my,g.my);
+  const col=COLORS.find(c=>c.id===S.color[S.mode])||COLORS[0],two=!!col.paper;
+  const a=st.rot*90*D;
+  gl.viewport(0,0,g.W,g.H);
+  gl.uniform2f(U.uRes,g.W,g.H);gl.uniform2f(U.uSrc,st.srcW,st.srcH);
+  gl.uniform2f(U.uPan,st.peek?0:st.pan[0],st.peek?0:st.pan[1]);
+  gl.uniform2f(U.uRot,Math.round(Math.cos(a)),Math.round(Math.sin(a)));
+  gl.uniform1f(U.uPx,g.px);gl.uniform1f(U.uMirror,S.mode==='mirror'?-1:1);
+  gl.uniformMatrix3fv(U.uH,false,st.frozen?(st.Hf||IDENT):computeH());
+  gl.uniform1f(U.uTwo,two?1:0);
+  gl.uniform3fv(U.uInk,two?col.ink:[0,0,0]);gl.uniform3fv(U.uPaper,two?col.paper:[1,1,1]);
+  gl.uniform1f(U.uBright,S.bright*.07);gl.uniform1f(U.uContrast,1+S.contrast*.22);
+  gl.uniform1f(U.uSharp,[0,.6,1.2,2,3][S.sharp]);
+  gl.uniform1f(U.uSoft,[.2,.12,.07,.03,.015,.006,0][S.contrast+3]);
+  gl.uniform1f(U.uBias,.05+S.bright*.03);gl.uniform1f(U.uAdapt,gl2?.85:0);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  if(st.peek)placePeek();
+}
+function loop(){
+  requestAnimationFrame(loop);
+  if(!glOK)return;
+  if(!st.frozen&&video.readyState>=2&&video.videoWidth){
+    const isNew=RVFC?fresh:video.currentTime!==lastT;
+    if(isNew){fresh=false;lastT=video.currentTime;upload(video,video.videoWidth,video.videoHeight);dirty=true}
+  }
+  if(dirty){dirty=false;draw()}
+}
+
+/* ---------- freeze, rotate, share ---------- */
+function freeze(){
+  if(st.frozen||!video.videoWidth)return;
+  fz.width=video.videoWidth;fz.height=video.videoHeight;
+  fz.getContext('2d').drawImage(video,0,0);
+  st.Hf=computeH();st.frozen=true;st.rot=0;
+  upload(fz,fz.width,fz.height);
+  prepShare();ui();dirty=true;
+  vib(25);toast('已凍結','已凍結，可以拿近看');
+}
+function unfreeze(quiet){
+  if(!st.frozen)return;
+  st.frozen=false;st.rot=0;st.pan=[0,0];st.Hf=null;st.shareFile=null;st.shareTok++;fresh=true;
+  pushCam();ui();dirty=true;
+  if(!quiet){vib(12);toast('繼續')}
+}
+function prepShare(){
+  // Encode ahead of time: the share sheet only opens if it is called straight from the tap.
+  st.shareFile=null;const tok=++st.shareTok,r=st.rot,w=fz.width,h=fz.height,odd=r%2===1;
+  const c=document.createElement('canvas');c.width=odd?h:w;c.height=odd?w:h;
+  const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(r*Math.PI/2);x.drawImage(fz,-w/2,-h/2);
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  const name='kuoshiji-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.jpg';
+  c.toBlob(b=>{if(tok!==st.shareTok||!b)return;st.shareFile=new File([b],name,{type:'image/jpeg'});ui()},'image/jpeg',.9);
+}
+function rotate(){
+  if(!st.frozen)return;
+  st.rot=(st.rot+1)%4;st.pan=[0,0];prepShare();ui();dirty=true;vib(12);toast('轉向');
+}
+async function share(){
+  const f=st.shareFile;if(!f){toast('照片還在準備，請再按一次');return}
+  if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
+    speak('分享照片，請選要用的 App');
+    try{await navigator.share({files:[f],title:'擴視機照片'})}
+    catch(e){if(e&&e.name!=='AbortError')download(f)}
+  }else download(f);
+}
+function download(f){
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),5000);
+  toast('這個瀏覽器不能直接分享，照片已存到下載');
+}
+
+/* ---------- finding your place: hold to see the whole picture ---------- */
+function placePeek(){
+  const z=zoomNow(),b=baseZoom(),k=clamp(b/z,0,1),el=$('peek');
+  const w=cssW*k,h=cssH*k;
+  // where the enlarged view's centre sits in the whole picture
+  let x=st.pan[0]/st.cssPx,y=st.pan[1]/st.cssPx;
+  if(S.mode==='mirror')x=-x;
+  const a=st.rot*90*D,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+  const sx=c*x-s*y,sy=s*x+c*y;
+  el.style.width=w+'px';el.style.height=h+'px';
+  el.style.left=(cssW/2+sx-w/2)+'px';el.style.top=(cssH/2+sy-h/2)+'px';
+}
+function startPeek(){
+  if(zoomNow()<=baseZoom()+.01)return false;
+  st.peek=true;$('peek').hidden=false;if(!st.frozen)pushCam();dirty=true;vib(18);speak('全貌');return true;
+}
+function endPeek(){
+  if(!st.peek)return;
+  st.peek=false;$('peek').hidden=true;if(!st.frozen)pushCam();dirty=true;
+}
+
+/* ---------- touch: tap halves to zoom, drag to move, pinch to zoom, hold to see the whole picture ---------- */
+const ptrs=new Map();let ges=null,holdT=0;
+const HOLD_MS=550,TAP_SLOP=20;   // generous: a slow or shaky tap must still count as a tap
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.float'))return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  try{stage.setPointerCapture(e.pointerId)}catch(x){}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  hideHints();
+  if(ptrs.size===1){
+    ges={mode:'tap',x0:e.clientX,y0:e.clientY};
+    clearTimeout(holdT);
+    holdT=setTimeout(()=>{if(ges&&ges.mode==='tap'){ges.mode=startPeek()?'peek':'held'}},HOLD_MS);
+  }else if(ptrs.size===2){
+    clearTimeout(holdT);endPeek();
+    const p=[...ptrs.values()];ges={mode:'pinch',d0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),z0:zoomNow()};
+  }
+});
+stage.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);if(!p||!ges)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ges.mode==='pinch'){
+    if(ptrs.size>=2&&ges.d0>10){const q=[...ptrs.values()];setZoom(ges.z0*Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)/ges.d0,true)}
+    return;
+  }
+  if(ges.mode==='tap'&&Math.hypot(e.clientX-ges.x0,e.clientY-ges.y0)>TAP_SLOP){ges.mode='pan';clearTimeout(holdT)}
+  if(ges.mode==='pan'){
+    // screen movement -> movement in the picture's own axes
+    const a=st.rot*90*D,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+    let x=c*dx+s*dy,y=-s*dx+c*dy;if(S.mode==='mirror')x=-x;
+    st.pan[0]-=x*st.cssPx;st.pan[1]-=y*st.cssPx;dirty=true;
+  }
+});
+function ptrEnd(e){
+  if(!ptrs.has(e.pointerId))return;
+  ptrs.delete(e.pointerId);clearTimeout(holdT);
+  const g=ges;if(!g)return;
+  if(g.mode==='peek'){endPeek();ges=null;return}
+  if(g.mode==='pinch'){if(ptrs.size<2){toast(zLabel(zoomNow()));ges=ptrs.size?{mode:'done'}:null}return}
+  if(g.mode==='tap'&&e.type==='pointerup'){
+    const r=stage.getBoundingClientRect();zoomStep(e.clientY<r.top+r.height/2?1:-1);
+  }
+  if(!ptrs.size)ges=null;
+}
+stage.addEventListener('pointerup',ptrEnd);stage.addEventListener('pointercancel',ptrEnd);
+$('zin').addEventListener('click',()=>zoomStep(1));$('zout').addEventListener('click',()=>zoomStep(-1));   // screen readers and keyboards
+addEventListener('keydown',e=>{
+  if(!st.started||e.ctrlKey||e.metaKey||e.altKey)return;
+  const t=e.target;if(t&&t.closest&&t.closest('button,input,select,textarea')&&(e.key===' '||e.key==='Enter'))return;
+  const k=e.key;
+  if(k==='+'||k==='='||k==='ArrowUp'){zoomStep(1);e.preventDefault()}
+  else if(k==='-'||k==='_'||k==='ArrowDown'){zoomStep(-1);e.preventDefault()}
+  else if(k===' '||k==='Enter'){st.frozen?unfreeze():freeze();e.preventDefault()}
+  else if(k==='c'||k==='C')nextColor();
+  else if(k==='g'||k==='G')nextGuide();
+  else if(k==='l'||k==='L')light();
+  else if(k==='Escape')closeSheet();
+});
+let hintT=0;
+function showHints(){stage.classList.add('hints');clearTimeout(hintT);hintT=setTimeout(hideHints,7000)}
+function hideHints(){stage.classList.remove('hints')}
+
+/* ---------- toolbar actions ---------- */
+function nextColor(){
+  const list=COLORS.filter(c=>S.enabled.includes(c.id)),i=list.findIndex(c=>c.id===S.color[S.mode]);
+  const n=list[(i+1)%list.length];S.color[S.mode]=n.id;save();ui();dirty=true;vib(12);toast(n.name);
+}
+function nextGuide(){S.guide=(S.guide+1)%3;save();ui();vib(12);toast(['導讀關閉','導讀線','遮罩'][S.guide])}
+function light(){
+  if(S.mode==='mirror'){st.ring=!st.ring;ui();vib(12);toast(st.ring?'補光開':'補光關');return}
+  if(!st.torchOK)return;
+  st.torch=!st.torch;pushCam();ui();vib(12);toast(st.torch?'開燈':'關燈');
+}
+async function setMode(m){
+  if(m===S.mode||!MODES[m])return;
+  const was=S.mode;if(st.frozen)unfreeze(true);
+  st.torch=false;st.ring=false;st.pan=[0,0];endPeek();
+  S.mode=m;save();ui();toast(MODES[m]);
+  if((was==='mirror')!==(m==='mirror')){try{await startCam()}catch(e){camFail(e)}}
+  else pushCam();
+  ui();dirty=true;
+}
+const ICON={
+  pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>'
+};
+function swatchCss(c){return c.paper?`linear-gradient(135deg,rgb(${c.paper.map(v=>v*255|0)}) 50%,rgb(${c.ink.map(v=>v*255|0)}) 50%)`:'conic-gradient(#e53935,#fdd835,#43a047,#1e88e5,#e53935)'}
+function levelText(k){const v=S[k];if(k==='sharp')return v?String(v):'關';return v===0?'標準':(v>0?'＋'+v:'－'+(-v))}
+function ui(){
+  const col=COLORS.find(c=>c.id===S.color[S.mode])||COLORS[0];
+  $('sw').style.background=swatchCss(col);
+  $('bColor').setAttribute('aria-label','換配色，現在是'+col.name);
+  // guide
+  stage.classList.toggle('gh',S.guideDir==='h');stage.classList.toggle('gv',S.guideDir==='v');
+  stage.style.setProperty('--win',['18%','28%','42%'][S.maskH]);
+  $('line').hidden=S.guide!==1;$('maskA').hidden=$('maskB').hidden=S.guide!==2;
+  $('bGuide').setAttribute('aria-pressed',S.guide?'true':'false');
+  // freeze
+  $('bFreeze').setAttribute('aria-pressed',st.frozen?'true':'false');
+  $('icFreeze').innerHTML=st.frozen?ICON.play:ICON.pause;$('lbFreeze').textContent=st.frozen?'繼續':'凍結';
+  $('rot').hidden=$('shr').hidden=!st.frozen;$('shr').disabled=!st.shareFile;
+  // the light: the phone's torch for the back camera, a white frame on the screen for the mirror
+  const b=$('bLight'),mir=S.mode==='mirror',on=mir?st.ring:st.torch;
+  b.hidden=!mir&&!st.torchOK;b.setAttribute('aria-pressed',on?'true':'false');
+  $('lbLight').textContent=mir?'補光':'燈';b.setAttribute('aria-label',mir?'補光':'手電筒');
+  $('ring').hidden=!(mir&&st.ring&&!st.frozen);
+  $('chipZ').textContent=zLabel(zoomNow());$('chipM').textContent=st.frozen?'已凍結':(S.mode==='near'?'':MODES[S.mode]);
+  // sheet
+  document.querySelectorAll('#segMode .btn').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.mode?'true':'false'));
+  document.querySelectorAll('#segDir .btn').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.guideDir?'true':'false'));
+  document.querySelectorAll('#segMask .btn').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===S.maskH?'true':'false'));
+  $('oBright').textContent=levelText('bright');$('oContrast').textContent=levelText('contrast');$('oSharp').textContent=levelText('sharp');
+  const sw=(id,on)=>{const e=$(id);e.setAttribute('aria-checked',on?'true':'false');e.setAttribute('aria-pressed',on?'true':'false');e.textContent=on?'開':'關'};
+  sw('tKey',S.keystone);sw('tVoice',S.voice);sw('tVib',S.vib);
+  $('rowKey').hidden=S.mode==='mirror'||typeof DeviceOrientationEvent==='undefined';
+  $('rowVib').hidden=!navigator.vibrate;
+  $('rowCam').hidden=st.backs.length<2||S.mode==='mirror';
+  document.querySelectorAll('.swt').forEach(x=>x.setAttribute('aria-pressed',S.enabled.includes(x.dataset.v)?'true':'false'));
+}
+function buildSwatches(){
+  const box=$('swatches');box.innerHTML='';
+  COLORS.forEach(c=>{
+    const b=document.createElement('button');b.className='swt';b.dataset.v=c.id;b.textContent=c.name;
+    if(c.paper){b.style.background=`rgb(${c.paper.map(v=>v*255|0)})`;b.style.color=`rgb(${c.ink.map(v=>v*255|0)})`}
+    else{b.style.background='#fff';b.style.color='#000'}
+    b.addEventListener('click',()=>{
+      const on=S.enabled.includes(c.id);
+      if(on&&S.enabled.length===1){toast('至少要留一種');return}
+      S.enabled=on?S.enabled.filter(i=>i!==c.id):COLORS.map(x=>x.id).filter(i=>i===c.id||S.enabled.includes(i));
+      save();ui();toast(c.name+(on?'　不用':'　要用'));
+    });
+    box.appendChild(b);
+  });
+}
+function openSheet(){$('sheet').hidden=false;$('bMore').setAttribute('aria-expanded','true');speak('更多設定');$('sheetX').focus({preventScroll:true})}
+function closeSheet(){if($('sheet').hidden)return;$('sheet').hidden=true;$('bMore').setAttribute('aria-expanded','false')}
+
+$('bColor').addEventListener('click',nextColor);
+$('bGuide').addEventListener('click',nextGuide);
+$('bFreeze').addEventListener('click',()=>st.frozen?unfreeze():freeze());
+$('bLight').addEventListener('click',light);
+$('rot').addEventListener('click',rotate);
+$('shr').addEventListener('click',share);
+$('bMore').addEventListener('click',()=>$('sheet').hidden?openSheet():closeSheet());
+$('sheetX').addEventListener('click',closeSheet);
+$('segMode').addEventListener('click',e=>{const b=e.target.closest('.btn');if(b)setMode(b.dataset.v)});
+$('segDir').addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;S.guideDir=b.dataset.v;if(!S.guide)S.guide=1;save();ui();toast(b.textContent)});
+$('segMask').addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;S.maskH=+b.dataset.v;S.guide=2;save();ui();toast('遮罩 '+b.textContent)});
+document.querySelectorAll('.step .btn').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.k,v=clamp(S[k]+(+b.dataset.d),RANGE[k][0],RANGE[k][1]);
+  if(v===S[k]){vib([30,50,30]);toast('已經到底了');return}
+  S[k]=v;save();ui();dirty=true;vib(10);
+  const t=levelText(k);toast({bright:'亮度',contrast:'對比',sharp:'銳利'}[k]+' '+t,{bright:'亮度',contrast:'對比',sharp:'銳利'}[k]+(v===0&&k!=='sharp'?'標準':t.replace('＋','加').replace('－','減')));
+}));
+$('tKey').addEventListener('click',async()=>{
+  if(S.keystone){S.keystone=false;save();ui();dirty=true;toast('拉正　關');return}
+  sensorSeen=false;
+  if(!await sensorsOn()){toast('這支手機不能用拉正');return}
+  S.keystone=true;save();ui();dirty=true;toast('拉正　開');
+  setTimeout(()=>{if(S.keystone&&!sensorSeen){S.keystone=false;save();ui();dirty=true;toast('收不到手機的傾斜感應，沒辦法拉正')}},1800);
+});
+$('tVoice').addEventListener('click',()=>{S.voice=!S.voice;save();ui();if(!S.voice)hush();toast('語音提示　'+(S.voice?'開':'關'))});
+$('tVib').addEventListener('click',()=>{S.vib=!S.vib;save();ui();vib(30);toast('震動　'+(S.vib?'開':'關'))});
+$('bCam').addEventListener('click',nextCam);
+$('bHelp').addEventListener('click',()=>{closeSheet();showCoach(false)});
+$('bA2hs').addEventListener('click',()=>{closeSheet();showA2hs()});
+$('bReset').addEventListener('click',()=>{
+  const keep={seen:S.seen,opens:S.opens,a2hsDone:S.a2hsDone};
+  if(st.frozen)unfreeze(true);
+  S=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);save();st.torch=false;st.ring=false;st.pan=[0,0];
+  ui();dirty=true;toast('已經還原');
+  startCam().catch(camFail);
+});
+
+/* ---------- screen stays on; camera rests while the page is hidden ---------- */
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen')}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{
+  if(!st.started)return;
+  if(document.visibilityState==='visible'){keepAwake();startCam().catch(camFail)}
+  else{st.torch=false;hush();stopCam();ui()}
+});
+addEventListener('pagehide',()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}});
+
+/* ---------- start, how-to, add to home screen ---------- */
+function camFail(e){
+  const n=e&&e.name||'';let m;
+  if(n==='NotAllowedError'||n==='SecurityError')m='相機沒有開放給這個網頁。請到瀏覽器的設定，把這個網頁的「相機」改成允許，再按一次。';
+  else if(n==='NotFoundError'||n==='OverconstrainedError')m='找不到相機。';
+  else if(n==='NotReadableError')m='相機正在被別的 App 使用。請先關掉那個 App，再按一次。';
+  else if(n==='NoMedia')m='這個瀏覽器不能使用相機。請改用 Chrome 或 Safari 打開。';
+  else m='相機打不開。請再按一次。';
+  st.started=false;
+  const el=$('startErr');el.textContent=m;el.hidden=false;$('startTip').hidden=true;
+  $('bStart').textContent='再試一次';$('start').hidden=false;speak(m);
+}
+async function begin(fromTap){
+  if(!glOK&&!initGL()){const el=$('startErr');el.textContent='這支手機的瀏覽器太舊，不能顯示畫面。請更新瀏覽器。';el.hidden=false;$('start').hidden=false;return}
+  try{await startCam()}catch(e){camFail(e);return}
+  st.started=true;$('start').hidden=true;$('startErr').hidden=true;
+  keepAwake();fit();ui();
+  const first=!S.seen;S.seen=true;S.opens++;save();
+  if(S.keystone){if(!IOS||fromTap)sensorsOn();else addEventListener('pointerdown',()=>sensorsOn(),{once:true})}
+  if(first)showCoach(true);
+  else{showHints();if(!STANDALONE&&!S.a2hsDone&&S.opens===3)showA2hs()}
+}
+const COACH_TEXT='怎麼用。點畫面上半邊，放大。點畫面下半邊，縮小。按住畫面不放，可以看全貌，放開就回來。按凍結，畫面會停住，可以拿近慢慢看，用手指移動。';
+let coachThenA2hs=false;
+function showCoach(first){coachThenA2hs=first&&!STANDALONE;$('coach').hidden=false;if(first)speak(COACH_TEXT);$('coachOk').focus({preventScroll:true})}
+$('coachRead').addEventListener('click',()=>speak(COACH_TEXT,true));
+$('coachOk').addEventListener('click',()=>{hush();$('coach').hidden=true;if(coachThenA2hs){coachThenA2hs=false;showA2hs()}else showHints()});
+
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!$('a2hs').hidden)fillA2hs()});
+addEventListener('appinstalled',()=>{S.a2hsDone=true;save();installEvt=null;$('a2hs').hidden=true;toast('已經加到主畫面')});
+const SHARE_SVG='<svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
+const PLUS_SVG='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const DOTS_SVG='<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>';
+let a2hsText='';
+function fillA2hs(){
+  const box=$('a2hsBody');
+  if(STANDALONE){box.innerHTML='<p class="note">已經加好了。你現在就是從主畫面的圖示打開的。</p>';a2hsText='已經加好了。';return}
+  if(installEvt){
+    box.innerHTML='<button id="a2hsGo" class="btn primary">加到主畫面</button><p>按下去以後，再按「安裝」。</p>';
+    a2hsText='按下面黃色的「加到主畫面」，再按安裝，就完成了。';
+    $('a2hsGo').addEventListener('click',async()=>{const ev=installEvt;if(!ev)return;try{ev.prompt();const r=await ev.userChoice;if(r&&r.outcome==='accepted'){S.a2hsDone=true;save();$('a2hs').hidden=true}}catch(e){}installEvt=null});
+    return;
+  }
+  if(IOS){
+    const where=/CriOS|FxiOS|EdgiOS/.test(UA)?'網址列右邊':'螢幕最下面中間';
+    box.innerHTML=`<ol class="steps"><li><span>按${where}的「分享」${SHARE_SVG}</span></li><li><span>往下滑，按「加入主畫面」${PLUS_SVG}</span></li><li><span>按右上角的「加入」</span></li></ol>`;
+    a2hsText=`第一步，按${where}的分享，是一個方框加向上的箭頭。第二步，往下滑，按加入主畫面。第三步，按右上角的加入。`;
+  }else if(ANDROID){
+    box.innerHTML=`<ol class="steps"><li><span>按右上角的三個點 ${DOTS_SVG}</span></li><li><span>按「加到主畫面」</span></li><li><span>按「安裝」或「新增」</span></li></ol>`;
+    a2hsText='第一步，按右上角的三個點。第二步，按加到主畫面。第三步，按安裝，或新增。';
+  }else{
+    box.innerHTML='<p class="note">在瀏覽器的選單裡，找「安裝」或「加到主畫面」。</p>';a2hsText='在瀏覽器的選單裡，找安裝，或加到主畫面。';
+  }
+}
+function showA2hs(){fillA2hs();$('a2hs').hidden=false;$('a2hsLater').textContent=STANDALONE?'關閉':'以後再說';$('a2hsLater').focus({preventScroll:true})}
+$('a2hsRead').addEventListener('click',()=>speak('加到主畫面。'+a2hsText,true));
+$('a2hsLater').addEventListener('click',()=>{hush();$('a2hs').hidden=true;showHints()});
+$('bStart').addEventListener('click',()=>{$('bStart').disabled=true;begin(true).finally(()=>{$('bStart').disabled=false})});
+
+/* ---------- boot ---------- */
+buildSwatches();ui();
+if(INAPP)$('inApp').hidden=false;
+new ResizeObserver(fit).observe(stage);
+addEventListener('orientationchange',()=>setTimeout(fit,250));
+requestAnimationFrame(loop);
+if(S.seen&&!INAPP){$('start').hidden=true;begin(false)}     // returning users go straight to the camera, with their own settings
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+window.__kuoshiji={S:()=>S,st};   // for testing
+})();
+</script>
+</body>
+</html>
