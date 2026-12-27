@@ -1,7 +1,9 @@
-// Offline support for 擴視機: answer from the saved copy at once, refresh that copy in the background.
-// A new version therefore shows up the second time the page is opened after a release.
-const CACHE = 'kuoshiji-v1';
+// Offline support for 擴視機.
+// The page itself: take the newest copy when the network answers quickly, otherwise the copy saved on the phone.
+// Everything else (icons, manifest): answer from the saved copy at once and refresh it in the background.
+const CACHE = 'kuoshiji-v2';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const OFFLINE = () => new Response('離線中，而且這個檔案還沒有存到手機。', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -16,16 +18,22 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  const key = url.origin + url.pathname;          // one saved copy per file, whatever is after the "?"
+  const isPage = req.mode === 'navigate';
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const saved = await cache.match(req, { ignoreSearch: true });
-    const fresh = fetch(req).then(res => {
-      if (res && res.ok) cache.put(req, res.clone());
+    const saved = await cache.match(key);
+    const fresh = fetch(key, isPage ? { cache: 'no-cache' } : {}).then(res => {
+      if (res && res.ok) cache.put(key, res.clone());
       return res;
     }).catch(() => null);
     e.waitUntil(fresh);
-    return saved || (await fresh) || new Response('離線中，而且這個檔案還沒有存到手機。', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    if (isPage) {
+      const quick = await Promise.race([fresh, new Promise(r => setTimeout(() => r(null), saved ? 2500 : 20000))]);
+      if (quick && quick.ok) return quick;
+    }
+    return saved || (await fresh) || OFFLINE();
   })());
 });

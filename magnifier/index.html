@@ -64,7 +64,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-l
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900}
 .float:active{background:#fff;color:#000;border-color:#fff}
 #rot{left:calc(12px + var(--sal));width:84px;height:84px;font-size:20px}
-#rot svg{width:32px;height:32px}
+#fix{left:calc(104px + var(--sal));width:84px;height:84px;font-size:20px}
+#fix[aria-pressed="true"]{background:var(--signal);color:#000;border-color:var(--signal)}
+#rot svg,#fix svg{width:32px;height:32px}
 #shr{right:calc(12px + var(--sar));width:112px;height:104px;font-size:26px;background:var(--signal);border-color:#000;color:#000;box-shadow:0 0 0 3px var(--signal)}
 #shr svg{width:42px;height:42px;stroke-width:2.8}
 #shr:disabled{opacity:.55}
@@ -126,6 +128,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-l
 h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spacing:.02em}
 .page h2{font-size:38px;font-weight:900;color:var(--signal);line-height:1.2}
 .lead{font-size:26px;font-weight:800}
+.uses{list-style:none;padding:0;display:grid;gap:8px;font-size:24px;font-weight:800}
+.uses li{display:grid;grid-template-columns:4.3em minmax(0,1fr);gap:6px}
+.uses b{color:var(--signal);font-weight:900}
 .page p{font-size:23px}
 .page .btn.primary{min-height:88px;font-size:32px;width:100%}
 .note{border:3px solid var(--signal);border-radius:16px;padding:12px 16px}
@@ -163,6 +168,9 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <button id="rot" class="float" hidden aria-label="把照片轉九十度">
       <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>轉向
     </button>
+    <button id="fix" class="float" hidden aria-pressed="false" aria-label="把拍歪的字拉正">
+      <svg viewBox="0 0 24 24"><path d="M7 5h10l4 14H3z"/></svg><span id="lbFix">拉正</span>
+    </button>
     <button id="shr" class="float" hidden aria-label="分享這張照片，可以交給 Gemini 或 Google 辨識">
       <svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>分享
     </button>
@@ -187,19 +195,14 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
 
 <section id="sheet" hidden aria-label="更多設定">
   <header><h2>更多</h2><button id="sheetX" class="btn primary">關閉</button></header>
-  <div class="row"><h3>模式</h3>
-    <div class="seg" id="segMode">
-      <button class="btn" data-v="near">看近</button><button class="btn" data-v="far">看遠</button><button class="btn" data-v="mirror">鏡子</button>
-    </div>
-  </div>
+  <div class="row"><div class="line2"><h3>當鏡子用</h3><button id="tMirror" class="btn sw" role="switch" aria-checked="false">關</button></div>
+    <p style="margin:10px 0 0">換成螢幕這一面的鏡頭，把自己的臉放大。點眼藥水、戴隱形眼鏡、化妝的時候用。</p></div>
   <div class="row"><h3>亮度</h3><div class="step">
     <button class="btn" data-k="bright" data-d="-1" aria-label="亮度減少">－</button><output id="oBright">標準</output><button class="btn" data-k="bright" data-d="1" aria-label="亮度增加">＋</button></div></div>
   <div class="row"><h3>對比</h3><div class="step">
     <button class="btn" data-k="contrast" data-d="-1" aria-label="對比減少">－</button><output id="oContrast">標準</output><button class="btn" data-k="contrast" data-d="1" aria-label="對比增加">＋</button></div></div>
   <div class="row"><h3>字的邊緣銳利</h3><div class="step">
     <button class="btn" data-k="sharp" data-d="-1" aria-label="銳利減少">－</button><output id="oSharp">1</output><button class="btn" data-k="sharp" data-d="1" aria-label="銳利增加">＋</button></div></div>
-  <div class="row" id="rowKey"><div class="line2"><h3>拉正</h3><button id="tKey" class="btn sw" role="switch" aria-checked="false">關</button></div>
-    <p style="margin:10px 0 0">手機斜斜拿的時候，把變成梯形的字拉回方正。</p></div>
   <div class="row"><h3>導讀線的方向</h3>
     <div class="seg" id="segDir"><button class="btn" data-v="h">橫排字</button><button class="btn" data-v="v">直排字</button></div></div>
   <div class="row"><h3>遮罩露出多寬</h3>
@@ -215,14 +218,18 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 試用版 1.0</p>
+  <p class="fine ver">擴視機 試用版 1.1</p>
 </section>
 
 <section id="start" class="page" aria-labelledby="t1">
   <div class="in">
     <div class="chart" aria-hidden="true"><span>字</span><span>字</span><span>字</span><span>字</span><span>字</span></div>
     <h1 id="t1">擴視機</h1>
-    <p class="lead">用手機的鏡頭，把字放大、把顏色變清楚。</p>
+    <ul class="uses">
+      <li><b>看近</b>藥袋、報紙的小字</li>
+      <li><b>看遠</b>站牌、公車號碼，像望遠鏡</li>
+      <li><b>當鏡子</b>放大自己的臉</li>
+    </ul>
     <p id="inApp" class="note" hidden>你現在是在 LINE 或臉書裡面打開的，相機可能不能用。請按右上角的選單，選「用預設瀏覽器開啟」。</p>
     <p id="startErr" class="note err" hidden></p>
     <button id="bStart" class="btn primary">開始使用</button>
@@ -236,10 +243,11 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
   <div class="in">
     <h2 id="t2">怎麼用</h2>
     <ul class="how">
-      <li><span class="ico">＋</span><span><b>點畫面上半邊</b>放大</span></li>
+      <li><span class="ico">＋</span><span><b>點畫面上半邊</b>放大。遠的也可以，像望遠鏡</span></li>
       <li><span class="ico">－</span><span><b>點畫面下半邊</b>縮小</span></li>
       <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="9" y="9" width="7" height="6"/></svg></span><span><b>按住畫面不放</b>看全貌，放開就回來</span></li>
-      <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></span><span><b>按「凍結」</b>畫面停住，可以拿近慢慢看，用手指移動</span></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></span><span><b>按「凍結」</b>畫面停住，可以拿近慢慢看。拍歪了可以轉向、拉正</span></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="6" ry="7"/><path d="M12 16v6M9 22h6"/></svg></span><span><b>想當鏡子</b>按「更多」，打開「當鏡子用」</span></li>
     </ul>
     <div class="two"><button id="coachRead" class="btn">唸給我聽</button><button id="coachOk" class="btn primary" style="min-height:64px;font-size:26px">知道了</button></div>
   </div>
@@ -278,10 +286,10 @@ const COLORS=[
   {id:'yu',name:'黃底藍字',paper:[1,.85,0],ink:[.04,.18,.62]},
   {id:'bg',name:'黑底綠字',paper:[0,0,0],ink:[.2,1,.3]}
 ];
-const MODES={near:'看近',far:'看遠',mirror:'鏡子'};
-const DEF={mode:'near',zoom:{near:2,far:4,mirror:1.5},color:{near:'full',far:'full',mirror:'full'},
+const MODES={near:'放大鏡',mirror:'鏡子'};   // near = back camera, for near and far alike; mirror = front camera
+const DEF={mode:'near',zoom:{near:2,mirror:1.5},color:{near:'full',mirror:'full'},
   enabled:['full','wb','bw','by','yb','uy'],guide:0,guideDir:'h',maskH:1,bright:0,contrast:0,sharp:1,
-  voice:true,vib:true,keystone:false,camId:'',seen:false,opens:0,a2hsDone:false};
+  voice:true,vib:true,tilt:false,camId:'',seen:false,opens:0,a2hsDone:false};
 const RANGE={bright:[-3,3],contrast:[-3,3],sharp:[0,4]};
 
 /* ---------- settings (kept in this browser only) ---------- */
@@ -295,7 +303,7 @@ function load(){
     else o[k]=s[k];
   }
   const ids=COLORS.map(c=>c.id);
-  if(!MODES[o.mode])o.mode='near';
+  o.mode='near';   // always open on the back camera, so nobody is met by their own face
   o.enabled=o.enabled.filter(i=>ids.includes(i));if(!o.enabled.length)o.enabled=DEF.enabled.slice();
   for(const m in MODES){if(!ids.includes(o.color[m]))o.color[m]='full';o.zoom[m]=clamp(+o.zoom[m]||1,1,24)}
   for(const k in RANGE)o[k]=clamp(Math.round(+o[k]||0),RANGE[k][0],RANGE[k][1]);
@@ -308,7 +316,7 @@ function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setIt
 /* ---------- runtime state ---------- */
 const video=$('cam'),stage=$('stage'),cv=$('gl');
 const st={frozen:false,rot:0,pan:[0,0],hw:1,hwMin:1,hwMax:1,hwOK:false,torchOK:false,torch:false,ring:false,peek:false,
-  srcW:0,srcH:0,px:1,cssPx:1,Hf:null,shareFile:null,shareTok:0,started:false,camBusy:false,backs:[]};
+  srcW:0,srcH:0,px:1,cssPx:1,Hf:null,fix:false,shareFile:null,shareTok:0,started:false,camBusy:false,backs:[]};
 let stream=null,track=null,dirty=true;
 const fz=document.createElement('canvas');   // the frozen frame, in its original colours
 
@@ -326,7 +334,7 @@ function speak(t,force){
 function hush(){try{speechSynthesis.cancel()}catch(e){}}
 function vib(p){if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
 let toastT=0;
-function toast(t,say){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),1600);if(say!==false)speak(say||t)}
+function toast(t,say){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),Math.max(1600,t.length*230));if(say!==false)speak(say||t)}
 
 /* ---------- WebGL: one pass does zoom, pan, rotation, keystone, sharpening and the colour schemes ---------- */
 const VS=v2=>(v2?'#version 300 es\n#define ATTR in\n#define VARY out\n':'#define ATTR attribute\n#define VARY varying\n')+
@@ -519,7 +527,8 @@ const RVFC='requestVideoFrameCallback' in HTMLVideoElement.prototype;
 let fresh=false,vfTok=0,lastT=-1;
 function armFrames(){if(!RVFC)return;const tok=++vfTok;const cb=()=>{if(tok!==vfTok)return;fresh=true;video.requestVideoFrameCallback(cb)};video.requestVideoFrameCallback(cb)}
 
-/* ---------- keystone ("拉正"): rotate the picture as if the phone were held square to the page ---------- */
+/* ---------- straightening ("拉正"): the phone's tilt is noted at the moment of freezing; on request the frozen
+   picture is redrawn as if the phone had been held square to the page. The live view is never altered. ---------- */
 let grav=null,sensors=false,sensorSeen=false,lookDown=true;
 const IDENT=new Float32Array([1,0,0,0,1,0,0,0,1]);
 function screenAngle(){
@@ -536,19 +545,28 @@ function onOri(e){
   const v=[dx*c-dy*s,-(dx*s+dy*c),-dz];
   if(!grav)grav=v;else{const k=.18;grav=[grav[0]+(v[0]-grav[0])*k,grav[1]+(v[1]-grav[1])*k,grav[2]+(v[2]-grav[2])*k]}
   const n=Math.hypot(grav[0],grav[1],grav[2])||1;grav=[grav[0]/n,grav[1]/n,grav[2]/n];
-  if(S.keystone&&!st.frozen)dirty=true;
 }
-async function sensorsOn(){
-  try{
-    if(typeof DeviceOrientationEvent==='undefined')return false;
-    // iPhone asks the person here; elsewhere the answer is not reliable, so listen anyway and let the check below decide
-    if(typeof DeviceOrientationEvent.requestPermission==='function'){try{await DeviceOrientationEvent.requestPermission()}catch(e){}}
-    if(!sensors){addEventListener('deviceorientation',onOri);sensors=true}
-    return true;
-  }catch(e){return false}
+function listenTilt(){if(!sensors){addEventListener('deviceorientation',onOri);sensors=true}}
+function tiltQuiet(){
+  // Start noting the tilt without bothering anyone. iPhone has to ask, so there it only happens for people who have
+  // already used 拉正 once: on their first tap of a session, where the phone may ask again.
+  if(typeof DeviceOrientationEvent==='undefined')return;
+  if(!(IOS&&typeof DeviceOrientationEvent.requestPermission==='function')){listenTilt();return}
+  if(!S.tilt)return;
+  let done=false;const go=()=>{if(done)return;done=true;removeEventListener('click',go,true);removeEventListener('touchend',go,true);tiltAsk()};
+  addEventListener('click',go,true);addEventListener('touchend',go,true);
+}
+async function tiltAsk(){
+  // Called from a tap, so iPhone can show its question. Returns 'ok', 'denied' or 'none'.
+  if(typeof DeviceOrientationEvent==='undefined')return 'none';
+  if(IOS&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    try{if(await DeviceOrientationEvent.requestPermission()!=='granted')return 'denied'}catch(e){return 'denied'}
+  }
+  listenTilt();return 'ok';
 }
 function computeH(){
-  if(!S.keystone||S.mode==='mirror'||!grav||!st.srcW)return IDENT;
+  // null: the tilt was not known; IDENT: known, and the phone was already square to the page
+  if(S.mode==='mirror'||!grav||!st.srcW)return null;
   const gx=grav[0],gy=grav[1],gz=grav[2];
   // Page on a table: aim straight down. Sign on a wall: aim level. In between, keep whichever was in use.
   if(gz>.57)lookDown=true;else if(gz<.42)lookDown=false;
@@ -604,7 +622,7 @@ function draw(){
   gl.uniform2f(U.uPan,st.peek?0:st.pan[0],st.peek?0:st.pan[1]);
   gl.uniform2f(U.uRot,Math.round(Math.cos(a)),Math.round(Math.sin(a)));
   gl.uniform1f(U.uPx,g.px);gl.uniform1f(U.uMirror,S.mode==='mirror'?-1:1);
-  gl.uniformMatrix3fv(U.uH,false,st.frozen?(st.Hf||IDENT):computeH());
+  gl.uniformMatrix3fv(U.uH,false,st.frozen&&st.fix&&st.Hf?st.Hf:IDENT);
   gl.uniform1f(U.uTwo,two?1:0);
   gl.uniform3fv(U.uInk,two?col.ink:[0,0,0]);gl.uniform3fv(U.uPaper,two?col.paper:[1,1,1]);
   gl.uniform1f(U.uBright,S.bright*.07);gl.uniform1f(U.uContrast,1+S.contrast*.22);
@@ -629,14 +647,14 @@ function freeze(){
   if(st.frozen||!video.videoWidth)return;
   fz.width=video.videoWidth;fz.height=video.videoHeight;
   fz.getContext('2d').drawImage(video,0,0);
-  st.Hf=computeH();st.frozen=true;st.rot=0;
+  st.Hf=computeH();st.fix=false;st.frozen=true;st.rot=0;
   upload(fz,fz.width,fz.height);
   prepShare();ui();dirty=true;
   vib(25);toast('已凍結','已凍結，可以拿近看');
 }
 function unfreeze(quiet){
   if(!st.frozen)return;
-  st.frozen=false;st.rot=0;st.pan=[0,0];st.Hf=null;st.shareFile=null;st.shareTok++;fresh=true;
+  st.frozen=false;st.rot=0;st.pan=[0,0];st.Hf=null;st.fix=false;st.shareFile=null;st.shareTok++;fresh=true;
   pushCam();ui();dirty=true;
   if(!quiet){vib(12);toast('繼續')}
 }
@@ -652,6 +670,21 @@ function prepShare(){
 function rotate(){
   if(!st.frozen)return;
   st.rot=(st.rot+1)%4;st.pan=[0,0];prepShare();ui();dirty=true;vib(12);toast('轉向');
+}
+async function straighten(){
+  if(!st.frozen)return;
+  if(st.fix){st.fix=false;st.pan=[0,0];ui();dirty=true;vib(12);toast('還原','已經還原');return}
+  if(!st.Hf){
+    // this picture was taken before the tilt was being noted
+    const was=sensors,r=await tiltAsk();
+    if(r==='ok'&&!S.tilt){S.tilt=true;save()}
+    if(r==='denied')toast('要先允許「動作與方向」，才能拉正');
+    else if(r==='none'||(was&&!sensorSeen))toast('這支手機收不到傾斜感應，沒辦法拉正');
+    else toast('這一張來不及記下手機的角度。請按「繼續」再凍結一次，就可以拉正');
+    return;
+  }
+  if(st.Hf===IDENT){vib([30,50,30]);toast('這一張已經是正的');return}
+  st.fix=true;st.pan=[0,0];ui();dirty=true;vib(12);toast('拉正','已經拉正');
 }
 async function share(){
   const f=st.shareFile;if(!f){toast('照片還在準備，請再按一次');return}
@@ -766,7 +799,8 @@ async function setMode(m){
   if(m===S.mode||!MODES[m])return;
   const was=S.mode;if(st.frozen)unfreeze(true);
   st.torch=false;st.ring=false;st.pan=[0,0];endPeek();
-  S.mode=m;save();ui();toast(MODES[m]);
+  S.mode=m;save();ui();closeSheet();
+  if(m==='mirror')toast('鏡子','當鏡子用，換成前面的鏡頭');else toast('放大鏡','回到放大鏡');
   if((was==='mirror')!==(m==='mirror')){try{await startCam()}catch(e){camFail(e)}}
   else pushCam();
   ui();dirty=true;
@@ -789,20 +823,19 @@ function ui(){
   $('bFreeze').setAttribute('aria-pressed',st.frozen?'true':'false');
   $('icFreeze').innerHTML=st.frozen?ICON.play:ICON.pause;$('lbFreeze').textContent=st.frozen?'繼續':'凍結';
   $('rot').hidden=$('shr').hidden=!st.frozen;$('shr').disabled=!st.shareFile;
+  $('fix').hidden=!st.frozen||S.mode==='mirror';$('fix').setAttribute('aria-pressed',st.fix?'true':'false');$('lbFix').textContent=st.fix?'還原':'拉正';
   // the light: the phone's torch for the back camera, a white frame on the screen for the mirror
   const b=$('bLight'),mir=S.mode==='mirror',on=mir?st.ring:st.torch;
   b.hidden=!mir&&!st.torchOK;b.setAttribute('aria-pressed',on?'true':'false');
   $('lbLight').textContent=mir?'補光':'燈';b.setAttribute('aria-label',mir?'補光':'手電筒');
   $('ring').hidden=!(mir&&st.ring&&!st.frozen);
-  $('chipZ').textContent=zLabel(zoomNow());$('chipM').textContent=st.frozen?'已凍結':(S.mode==='near'?'':MODES[S.mode]);
+  $('chipZ').textContent=zLabel(zoomNow());$('chipM').textContent=st.frozen?'已凍結':(S.mode==='mirror'?'鏡子':'');
   // sheet
-  document.querySelectorAll('#segMode .btn').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.mode?'true':'false'));
   document.querySelectorAll('#segDir .btn').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.guideDir?'true':'false'));
   document.querySelectorAll('#segMask .btn').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===S.maskH?'true':'false'));
   $('oBright').textContent=levelText('bright');$('oContrast').textContent=levelText('contrast');$('oSharp').textContent=levelText('sharp');
   const sw=(id,on)=>{const e=$(id);e.setAttribute('aria-checked',on?'true':'false');e.setAttribute('aria-pressed',on?'true':'false');e.textContent=on?'開':'關'};
-  sw('tKey',S.keystone);sw('tVoice',S.voice);sw('tVib',S.vib);
-  $('rowKey').hidden=S.mode==='mirror'||typeof DeviceOrientationEvent==='undefined';
+  sw('tMirror',S.mode==='mirror');sw('tVoice',S.voice);sw('tVib',S.vib);
   $('rowVib').hidden=!navigator.vibrate;
   $('rowCam').hidden=st.backs.length<2||S.mode==='mirror';
   document.querySelectorAll('.swt').forEach(x=>x.setAttribute('aria-pressed',S.enabled.includes(x.dataset.v)?'true':'false'));
@@ -830,10 +863,11 @@ $('bGuide').addEventListener('click',nextGuide);
 $('bFreeze').addEventListener('click',()=>st.frozen?unfreeze():freeze());
 $('bLight').addEventListener('click',light);
 $('rot').addEventListener('click',rotate);
+$('fix').addEventListener('click',straighten);
 $('shr').addEventListener('click',share);
 $('bMore').addEventListener('click',()=>$('sheet').hidden?openSheet():closeSheet());
 $('sheetX').addEventListener('click',closeSheet);
-$('segMode').addEventListener('click',e=>{const b=e.target.closest('.btn');if(b)setMode(b.dataset.v)});
+$('tMirror').addEventListener('click',()=>setMode(S.mode==='mirror'?'near':'mirror'));
 $('segDir').addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;S.guideDir=b.dataset.v;if(!S.guide)S.guide=1;save();ui();toast(b.textContent)});
 $('segMask').addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;S.maskH=+b.dataset.v;S.guide=2;save();ui();toast('遮罩 '+b.textContent)});
 document.querySelectorAll('.step .btn').forEach(b=>b.addEventListener('click',()=>{
@@ -842,20 +876,13 @@ document.querySelectorAll('.step .btn').forEach(b=>b.addEventListener('click',()
   S[k]=v;save();ui();dirty=true;vib(10);
   const t=levelText(k);toast({bright:'亮度',contrast:'對比',sharp:'銳利'}[k]+' '+t,{bright:'亮度',contrast:'對比',sharp:'銳利'}[k]+(v===0&&k!=='sharp'?'標準':t.replace('＋','加').replace('－','減')));
 }));
-$('tKey').addEventListener('click',async()=>{
-  if(S.keystone){S.keystone=false;save();ui();dirty=true;toast('拉正　關');return}
-  sensorSeen=false;
-  if(!await sensorsOn()){toast('這支手機不能用拉正');return}
-  S.keystone=true;save();ui();dirty=true;toast('拉正　開');
-  setTimeout(()=>{if(S.keystone&&!sensorSeen){S.keystone=false;save();ui();dirty=true;toast('收不到手機的傾斜感應，沒辦法拉正')}},1800);
-});
 $('tVoice').addEventListener('click',()=>{S.voice=!S.voice;save();ui();if(!S.voice)hush();toast('語音提示　'+(S.voice?'開':'關'))});
 $('tVib').addEventListener('click',()=>{S.vib=!S.vib;save();ui();vib(30);toast('震動　'+(S.vib?'開':'關'))});
 $('bCam').addEventListener('click',nextCam);
 $('bHelp').addEventListener('click',()=>{closeSheet();showCoach(false)});
 $('bA2hs').addEventListener('click',()=>{closeSheet();showA2hs()});
 $('bReset').addEventListener('click',()=>{
-  const keep={seen:S.seen,opens:S.opens,a2hsDone:S.a2hsDone};
+  const keep={seen:S.seen,opens:S.opens,a2hsDone:S.a2hsDone,tilt:S.tilt};
   if(st.frozen)unfreeze(true);
   S=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);save();st.torch=false;st.ring=false;st.pan=[0,0];
   ui();dirty=true;toast('已經還原');
@@ -890,11 +917,11 @@ async function begin(fromTap){
   st.started=true;$('start').hidden=true;$('startErr').hidden=true;
   keepAwake();fit();ui();
   const first=!S.seen;S.seen=true;S.opens++;save();
-  if(S.keystone){if(!IOS||fromTap)sensorsOn();else addEventListener('pointerdown',()=>sensorsOn(),{once:true})}
+  tiltQuiet();
   if(first)showCoach(true);
   else{showHints();if(!STANDALONE&&!S.a2hsDone&&S.opens===3)showA2hs()}
 }
-const COACH_TEXT='怎麼用。點畫面上半邊，放大。點畫面下半邊，縮小。按住畫面不放，可以看全貌，放開就回來。按凍結，畫面會停住，可以拿近慢慢看，用手指移動。';
+const COACH_TEXT='怎麼用。點畫面上半邊，放大。遠的東西也可以，像望遠鏡。點畫面下半邊，縮小。按住畫面不放，可以看全貌，放開就回來。按凍結，畫面會停住，可以拿近慢慢看。拍歪了可以轉向、拉正。想當鏡子，按更多，打開當鏡子用。';
 let coachThenA2hs=false;
 function showCoach(first){coachThenA2hs=first&&!STANDALONE;$('coach').hidden=false;if(first)speak(COACH_TEXT);$('coachOk').focus({preventScroll:true})}
 $('coachRead').addEventListener('click',()=>speak(COACH_TEXT,true));
