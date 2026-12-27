@@ -81,11 +81,24 @@ svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-l
 .tb.main[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
 #sw{width:34px;height:34px;border-radius:50%;border:3px solid currentColor}
 @media (orientation:landscape){
-  #app{grid-template-rows:none;grid-template-columns:minmax(0,1fr) auto}
-  #bar{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:minmax(0,1fr);width:calc(112px + var(--sar));border-top:0;border-left:4px solid var(--signal);
+  /* the row must be allowed to be shorter than its content, or the toolbar pushes the whole layout past the screen */
+  #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto}
+  #bar{grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:minmax(0,1fr);width:calc(112px + var(--sar));min-height:0;overflow:hidden;border-top:0;border-left:4px solid var(--signal);
     padding:calc(6px + var(--sat)) calc(6px + var(--sar)) calc(6px + var(--sab)) 6px}
-  .tb{min-height:0}
+  .tb{min-height:0;overflow:hidden}
   @media (max-height:420px){.tb{font-size:17px}.tb svg,#sw{width:26px;height:26px}}
+  /* a phone on its side inside the browser leaves only about 260px of height: turn each button sideways so all of them fit */
+  @media (max-height:340px){
+    #bar{gap:4px;padding-top:calc(4px + var(--sat));padding-bottom:calc(4px + var(--sab))}
+    .tb{flex-direction:row;gap:6px;font-size:18px;border-radius:12px}
+    .tb svg,#sw{width:24px;height:24px;flex:none}
+    #fbar{bottom:6px;gap:6px}
+    .fb{min-height:50px;flex-direction:row;gap:8px;border-radius:14px}
+    .fb svg{width:26px;height:26px;flex:none}
+    #chip{font-size:24px;top:calc(6px + var(--sat))}#chip small{font-size:17px}
+    #toast{top:calc(56px + var(--sat));font-size:24px}
+    #hin{top:calc(104px + var(--sat))}#hout{bottom:10px}
+  }
 }
 
 /* Settings sheet: covers the lower part only, so the picture stays visible while adjusting it */
@@ -251,7 +264,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 試用版 1.3</p>
+  <p class="fine ver">擴視機 試用版 1.4</p>
 </section>
 
 <section id="reader" hidden aria-labelledby="rdT">
@@ -711,7 +724,7 @@ function freeze(){
   if(st.frozen||!video.videoWidth)return;
   fz.width=video.videoWidth;fz.height=video.videoHeight;
   fz.getContext('2d').drawImage(video,0,0);
-  st.Hf=computeH();st.fix=false;st.frozen=true;st.rot=0;
+  hideHints();st.Hf=computeH();st.fix=false;st.frozen=true;st.rot=0;
   upload(fz,fz.width,fz.height);
   prepShare();ui();dirty=true;
   vib(25);toast('已凍結','已凍結，可以拿近看');
