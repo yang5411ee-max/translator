@@ -144,6 +144,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
 .steps li{counter-increment:n;display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;font-size:25px;font-weight:800}
 .steps li::before{content:counter(n);width:56px;height:56px;border-radius:50%;background:var(--signal);color:#000;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
 .steps svg{width:34px;height:34px;vertical-align:-8px;margin:0 2px}
+.steps small{display:block;font-size:20px;font-weight:700;margin-top:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ver{font-size:18px;font-weight:700}
 @media (prefers-reduced-motion:reduce){#toast,.hint{transition:none}}
@@ -948,8 +949,9 @@ function fillA2hs(){
     box.innerHTML=`<ol class="steps"><li><span>按${where}的「分享」${SHARE_SVG}</span></li><li><span>往下滑，按「加入主畫面」${PLUS_SVG}</span></li><li><span>按右上角的「加入」</span></li></ol>`;
     a2hsText=`第一步，按${where}的分享，是一個方框加向上的箭頭。第二步，往下滑，按加入主畫面。第三步，按右上角的加入。`;
   }else if(ANDROID){
-    box.innerHTML=`<ol class="steps"><li><span>按右上角的三個點 ${DOTS_SVG}</span></li><li><span>按「加到主畫面」</span></li><li><span>按「安裝」或「新增」</span></li></ol>`;
-    a2hsText='第一步，按右上角的三個點。第二步，按加到主畫面。第三步，按安裝，或新增。';
+    // Chrome's wording has changed over the years: 加到主畫面, 安裝應用程式, and now 安裝並建立捷徑, well down the menu
+    box.innerHTML=`<ol class="steps"><li><span>按右上角的三個點 ${DOTS_SVG}</span></li><li><span>往下滑，按「安裝並建立捷徑」<small>有的手機寫的是「加到主畫面」</small></span></li><li><span>按「安裝」</span></li></ol>`;
+    a2hsText='第一步，按右上角的三個點。第二步，往下滑，按安裝並建立捷徑。有的手機寫的是加到主畫面。第三步，按安裝。';
   }else{
     box.innerHTML='<p class="note">在瀏覽器的選單裡，找「安裝」或「加到主畫面」。</p>';a2hsText='在瀏覽器的選單裡，找安裝，或加到主畫面。';
   }
