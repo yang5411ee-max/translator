@@ -1,7 +1,10 @@
 // Offline support for 擴視機.
 // The page itself: take the newest copy when the network answers quickly, otherwise the copy saved on the phone.
-// Everything else (icons, manifest): answer from the saved copy at once and refresh it in the background.
-const CACHE = 'kuoshiji-v2';
+// Everything else (icons, manifest, small scripts): answer from the saved copy at once and refresh it in the background.
+// The recognition models (ocr/*.onnx, *.wasm, dict.txt, about 33 MB): downloaded the first time someone asks for
+// 唸出來, then kept for good in their own cache and never fetched again. A changed model gets a new file name.
+const CACHE = 'kuoshiji-v3';
+const BIG = 'kuoshiji-ocr-1';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 const OFFLINE = () => new Response('離線中，而且這個檔案還沒有存到手機。', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
@@ -12,7 +15,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('kuoshiji-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('kuoshiji-') && k !== CACHE && k !== BIG).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -22,6 +25,17 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   const key = url.origin + url.pathname;          // one saved copy per file, whatever is after the "?"
   const isPage = req.mode === 'navigate';
+  if (/\/ocr\/[^/]+\.(onnx|wasm|txt)$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(BIG);
+      const saved = await cache.match(key);
+      if (saved) return saved;
+      const res = await fetch(key);
+      if (res && res.ok) e.waitUntil(cache.put(key, res.clone()));
+      return res;
+    })());
+    return;
+  }
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(key);

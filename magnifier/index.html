@@ -60,16 +60,15 @@ svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-l
   border:3px solid var(--signal);font-size:24px;font-weight:900;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}
 .hints .hint{opacity:1}
 #hin{top:calc(132px + var(--sat))}#hout{bottom:20px}
-.float{position:absolute;bottom:12px;border-radius:18px;background:#000;border:3px solid #fff;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900}
-.float:active{background:#fff;color:#000;border-color:#fff}
-#rot{left:calc(12px + var(--sal));width:84px;height:84px;font-size:20px}
-#fix{left:calc(104px + var(--sal));width:84px;height:84px;font-size:20px}
-#fix[aria-pressed="true"]{background:var(--signal);color:#000;border-color:var(--signal)}
-#rot svg,#fix svg{width:32px;height:32px}
-#shr{right:calc(12px + var(--sar));width:112px;height:104px;font-size:26px;background:var(--signal);border-color:#000;color:#000;box-shadow:0 0 0 3px var(--signal)}
-#shr svg{width:42px;height:42px;stroke-width:2.8}
-#shr:disabled{opacity:.55}
+#fbar{position:absolute;left:calc(8px + var(--sal));right:calc(8px + var(--sar));bottom:10px;max-width:560px;margin:0 auto;
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.fb{min-height:88px;border-radius:18px;background:#000;border:3px solid #fff;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;font-size:20px;font-weight:900;line-height:1.1}
+.fb svg{width:32px;height:32px}
+.fb:active{background:#fff;color:#000;border-color:#fff}
+.fb.pri{background:var(--signal);border-color:#000;color:#000;box-shadow:0 0 0 3px var(--signal)}
+.fb[aria-pressed="true"]{background:var(--signal);color:#000;border-color:var(--signal)}
+.fb:disabled{opacity:.55}
 
 /* Toolbar: the same few buttons in the same places, so the hand learns where each one is */
 #bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;background:#000;border-top:4px solid var(--signal);
@@ -146,7 +145,31 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
 .steps svg{width:34px;height:34px;vertical-align:-8px;margin:0 2px}
 .steps small{display:block;font-size:20px;font-weight:700;margin-top:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-height:720px){   /* small phones: keep the how-to page and its button on one screen */
+  #coach{padding-top:calc(10px + var(--sat));padding-bottom:calc(10px + var(--sab))}
+  #coach .in{gap:10px}#coach h2{font-size:30px}
+  .how{gap:7px}.how li{grid-template-columns:48px minmax(0,1fr);gap:10px;font-size:20px;line-height:1.3}.how li b{font-size:22px}
+  .how .ico{width:48px;height:48px;font-size:26px}.how .ico svg{width:28px;height:28px}
+  #coach .btn{min-height:56px!important;font-size:22px!important}
+}
 .ver{font-size:18px;font-weight:700}
+/* Reader: the recognised text, reflowed large, in the colours the person already chose */
+#reader{position:fixed;inset:0;z-index:30;background:var(--rp,#000);color:var(--ri,#fff);display:grid;grid-template-rows:minmax(0,1fr) auto}
+#rdScroll{overflow-y:auto;overscroll-behavior:contain;padding:calc(16px + var(--sat)) calc(18px + var(--sar)) 24px calc(18px + var(--sal))}
+#rdScroll>*{max-width:900px;margin-left:auto;margin-right:auto}
+#rdAsk,#rdBusy{display:grid;gap:18px;padding-top:8vh}
+#rdAsk p,#rdBusy p{font-size:26px;font-weight:800}
+#rdAsk h2,#rdBusy h2{font-size:38px;font-weight:900;line-height:1.2}
+#rdAsk .btn.primary{min-height:88px;font-size:30px;background:var(--ri,#fff);border-color:var(--ri,#fff);color:var(--rp,#000)}
+#rdAsk .btn{border-color:var(--ri,#fff);color:var(--ri,#fff);background:var(--rp,#000)}
+#rdMeter{height:22px;border:3px solid currentColor;border-radius:11px;overflow:hidden}
+#rdMeter i{display:block;height:100%;width:0;background:currentColor}
+.ln{font-size:var(--rs,46px);font-weight:800;line-height:1.4;padding:6px 10px;margin:0 -10px 10px;border-radius:12px;word-break:break-word;cursor:pointer}
+.ln.on{background:var(--ri,#fff);color:var(--rp,#000)}
+.ln.q{outline:3px dashed currentColor;outline-offset:-3px}
+#rdNote{font-size:22px;font-weight:800;border-top:3px solid currentColor;padding-top:14px;margin-top:22px}
+#rbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;background:#000;border-top:4px solid var(--signal);
+  padding:8px calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal))}
 @media (prefers-reduced-motion:reduce){#toast,.hint{transition:none}}
 </style>
 </head>
@@ -166,15 +189,20 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <div id="hin" class="hint" aria-hidden="true">點上半邊　放大</div>
     <div id="hout" class="hint" aria-hidden="true">點下半邊　縮小</div>
     <div id="toast" aria-hidden="true"></div>
-    <button id="rot" class="float" hidden aria-label="把照片轉九十度">
-      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>轉向
-    </button>
-    <button id="fix" class="float" hidden aria-pressed="false" aria-label="把拍歪的字拉正">
-      <svg viewBox="0 0 24 24"><path d="M7 5h10l4 14H3z"/></svg><span id="lbFix">拉正</span>
-    </button>
-    <button id="shr" class="float" hidden aria-label="分享這張照片，可以交給 Gemini 或 Google 辨識">
-      <svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>分享
-    </button>
+    <div id="fbar" hidden>
+      <button id="rot" class="fb" aria-label="把照片轉九十度">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>轉向
+      </button>
+      <button id="fix" class="fb" aria-pressed="false" aria-label="把拍歪的字拉正">
+        <svg viewBox="0 0 24 24"><path d="M7 5h10l4 14H3z"/></svg><span id="lbFix">拉正</span>
+      </button>
+      <button id="say" class="fb pri" aria-label="辨識照片裡的字，唸出來">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>唸出來
+      </button>
+      <button id="shr" class="fb pri" aria-label="分享這張照片，可以交給 Gemini 或 Google 辨識">
+        <svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>分享
+      </button>
+    </div>
   </main>
 
   <nav id="bar" aria-label="工具列">
@@ -219,7 +247,28 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 試用版 1.1</p>
+  <p class="fine ver">擴視機 試用版 1.2</p>
+</section>
+
+<section id="reader" hidden aria-labelledby="rdT">
+  <div id="rdScroll">
+    <div id="rdAsk" hidden>
+      <h2>唸出來</h2>
+      <p>第一次要先下載辨識資料，大約 33 MB，建議連 Wi-Fi 再下載。</p>
+      <p>只要下載一次。之後沒有網路也能用。辨識都在這支手機裡做，照片不會傳出去。</p>
+      <button id="rdGo" class="btn primary">下載並開始</button>
+      <button id="rdNo" class="btn">先不要</button>
+    </div>
+    <div id="rdBusy" hidden><h2 id="rdT">唸出來</h2><p id="rdMsg" role="status"></p><div id="rdMeter"><i id="rdFill"></i></div></div>
+    <div id="rdText" hidden></div>
+    <p id="rdNote" hidden>這些字是機器認出來的，可能有錯。藥量、金額、日期這些重要的事，請再確認一次。</p>
+  </div>
+  <nav id="rbar" aria-label="朗讀控制">
+    <button id="rdPlay" class="tb main"><svg id="icPlay" viewBox="0 0 24 24"></svg><span id="lbPlay">暫停</span></button>
+    <button id="rdSmall" class="tb" aria-label="字縮小"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>字小</button>
+    <button id="rdBig" class="tb" aria-label="字放大"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>字大</button>
+    <button id="rdClose" class="tb"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>關閉</button>
+  </nav>
 </section>
 
 <section id="start" class="page" aria-labelledby="t1">
@@ -230,6 +279,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
       <li><b>看近</b>藥袋、報紙的小字</li>
       <li><b>看遠</b>站牌、公車號碼，像望遠鏡</li>
       <li><b>當鏡子</b>放大自己的臉</li>
+      <li><b>唸出來</b>把拍到的字唸給你聽</li>
     </ul>
     <p id="inApp" class="note" hidden>你現在是在 LINE 或臉書裡面打開的，相機可能不能用。請按右上角的選單，選「用預設瀏覽器開啟」。</p>
     <p id="startErr" class="note err" hidden></p>
@@ -247,7 +297,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
       <li><span class="ico">＋</span><span><b>點畫面上半邊</b>放大。遠的也可以，像望遠鏡</span></li>
       <li><span class="ico">－</span><span><b>點畫面下半邊</b>縮小</span></li>
       <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="9" y="9" width="7" height="6"/></svg></span><span><b>按住畫面不放</b>看全貌，放開就回來</span></li>
-      <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></span><span><b>按「凍結」</b>畫面停住，可以拿近慢慢看。拍歪了可以轉向、拉正</span></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></span><span><b>按「凍結」</b>畫面停住，可以拿近慢慢看。還能轉向、拉正、唸出來</span></li>
       <li><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="6" ry="7"/><path d="M12 16v6M9 22h6"/></svg></span><span><b>想當鏡子</b>按「更多」，打開「當鏡子用」</span></li>
     </ul>
     <div class="two"><button id="coachRead" class="btn">唸給我聽</button><button id="coachOk" class="btn primary" style="min-height:64px;font-size:26px">知道了</button></div>
@@ -290,7 +340,7 @@ const COLORS=[
 const MODES={near:'放大鏡',mirror:'鏡子'};   // near = back camera, for near and far alike; mirror = front camera
 const DEF={mode:'near',zoom:{near:2,mirror:1.5},color:{near:'full',mirror:'full'},
   enabled:['full','wb','bw','by','yb','uy'],guide:0,guideDir:'h',maskH:1,bright:0,contrast:0,sharp:1,
-  voice:true,vib:true,tilt:false,camId:'',seen:false,opens:0,a2hsDone:false};
+  voice:true,vib:true,tilt:false,readSize:2,camId:'',seen:false,opens:0,a2hsDone:false};
 const RANGE={bright:[-3,3],contrast:[-3,3],sharp:[0,4]};
 
 /* ---------- settings (kept in this browser only) ---------- */
@@ -308,7 +358,7 @@ function load(){
   o.enabled=o.enabled.filter(i=>ids.includes(i));if(!o.enabled.length)o.enabled=DEF.enabled.slice();
   for(const m in MODES){if(!ids.includes(o.color[m]))o.color[m]='full';o.zoom[m]=clamp(+o.zoom[m]||1,1,24)}
   for(const k in RANGE)o[k]=clamp(Math.round(+o[k]||0),RANGE[k][0],RANGE[k][1]);
-  o.guide=clamp(o.guide|0,0,2);o.maskH=clamp(o.maskH|0,0,2);if(o.guideDir!=='v')o.guideDir='h';
+  o.readSize=clamp(o.readSize|0,0,4);o.guide=clamp(o.guide|0,0,2);o.maskH=clamp(o.maskH|0,0,2);if(o.guideDir!=='v')o.guideDir='h';
   return o;
 }
 let S=load(),saveT=0;
@@ -655,7 +705,7 @@ function freeze(){
 }
 function unfreeze(quiet){
   if(!st.frozen)return;
-  st.frozen=false;st.rot=0;st.pan=[0,0];st.Hf=null;st.fix=false;st.shareFile=null;st.shareTok++;fresh=true;
+  rdClose();st.frozen=false;st.rot=0;st.pan=[0,0];st.Hf=null;st.fix=false;st.shareFile=null;st.shareTok++;fresh=true;
   pushCam();ui();dirty=true;
   if(!quiet){vib(12);toast('繼續')}
 }
@@ -727,7 +777,7 @@ const ptrs=new Map();let ges=null,holdT=0;
 const HOLD_MS=550,TAP_SLOP=20;   // generous: a slow or shaky tap must still count as a tap
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 stage.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.float'))return;
+  if(e.target.closest('#fbar'))return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
   try{stage.setPointerCapture(e.pointerId)}catch(x){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -771,6 +821,7 @@ stage.addEventListener('pointerup',ptrEnd);stage.addEventListener('pointercancel
 $('zin').addEventListener('click',()=>zoomStep(1));$('zout').addEventListener('click',()=>zoomStep(-1));   // screen readers and keyboards
 addEventListener('keydown',e=>{
   if(!st.started||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!$('reader').hidden&&e.key!=='Escape')return;
   const t=e.target;if(t&&t.closest&&t.closest('button,input,select,textarea')&&(e.key===' '||e.key==='Enter'))return;
   const k=e.key;
   if(k==='+'||k==='='||k==='ArrowUp'){zoomStep(1);e.preventDefault()}
@@ -779,7 +830,7 @@ addEventListener('keydown',e=>{
   else if(k==='c'||k==='C')nextColor();
   else if(k==='g'||k==='G')nextGuide();
   else if(k==='l'||k==='L')light();
-  else if(k==='Escape')closeSheet();
+  else if(k==='Escape'){closeSheet();rdClose()}
 });
 let hintT=0;
 function showHints(){stage.classList.add('hints');clearTimeout(hintT);hintT=setTimeout(hideHints,7000)}
@@ -823,8 +874,8 @@ function ui(){
   // freeze
   $('bFreeze').setAttribute('aria-pressed',st.frozen?'true':'false');
   $('icFreeze').innerHTML=st.frozen?ICON.play:ICON.pause;$('lbFreeze').textContent=st.frozen?'繼續':'凍結';
-  $('rot').hidden=$('shr').hidden=!st.frozen;$('shr').disabled=!st.shareFile;
-  $('fix').hidden=!st.frozen||S.mode==='mirror';$('fix').setAttribute('aria-pressed',st.fix?'true':'false');$('lbFix').textContent=st.fix?'還原':'拉正';
+  $('fbar').hidden=!st.frozen;$('shr').disabled=!st.shareFile;
+  $('fix').hidden=S.mode==='mirror';$('fix').setAttribute('aria-pressed',st.fix?'true':'false');$('lbFix').textContent=st.fix?'還原':'拉正';
   // the light: the phone's torch for the back camera, a white frame on the screen for the mirror
   const b=$('bLight'),mir=S.mode==='mirror',on=mir?st.ring:st.torch;
   b.hidden=!mir&&!st.torchOK;b.setAttribute('aria-pressed',on?'true':'false');
@@ -866,6 +917,7 @@ $('bLight').addEventListener('click',light);
 $('rot').addEventListener('click',rotate);
 $('fix').addEventListener('click',straighten);
 $('shr').addEventListener('click',share);
+$('say').addEventListener('click',readAloud);
 $('bMore').addEventListener('click',()=>$('sheet').hidden?openSheet():closeSheet());
 $('sheetX').addEventListener('click',closeSheet);
 $('tMirror').addEventListener('click',()=>setMode(S.mode==='mirror'?'near':'mirror'));
@@ -890,13 +942,149 @@ $('bReset').addEventListener('click',()=>{
   startCam().catch(camFail);
 });
 
+
+/* ---------- read aloud: recognise the text in the frozen picture on this device, show it large, speak it ---------- */
+const RD={worker:null,job:0,seq:0,rows:[],i:0,playing:false,tok:0,state:'',ready:false};
+const LOWQ=0.8;                                   // below this a line is treated as "could not make it out"
+const READ_SIZES=[30,38,46,58,72];
+const PLAY_ICON={play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>'};
+function rdState(x){
+  RD.state=x;
+  $('rdAsk').hidden=x!=='ask';$('rdBusy').hidden=x!=='busy'&&x!=='fail';$('rdText').hidden=$('rdNote').hidden=x!=='text';
+  $('rdMeter').hidden=x!=='busy';
+  $('rdPlay').hidden=$('rdSmall').hidden=$('rdBig').hidden=x!=='text';
+  rdUi();
+}
+function rdUi(){
+  $('icPlay').innerHTML=RD.playing?PLAY_ICON.pause:PLAY_ICON.play;$('lbPlay').textContent=RD.playing?'暫停':'唸';
+  $('rdPlay').setAttribute('aria-label',RD.playing?'暫停朗讀':'開始朗讀');
+  $('reader').style.setProperty('--rs',READ_SIZES[S.readSize]+'px');
+}
+function rdMsg(t,frac,sayIt){$('rdMsg').textContent=t;$('rdFill').style.width=Math.round(clamp(frac||0,0,1)*100)+'%';if(sayIt)speak(sayIt===true?t:sayIt,true)}
+function rdOpen(){
+  const col=COLORS.find(c=>c.id===S.color[S.mode])||COLORS[0],r=$('reader');
+  const css=v=>`rgb(${v.map(x=>x*255|0)})`;
+  r.style.setProperty('--rp',col.paper?css(col.paper):'#000');r.style.setProperty('--ri',col.paper?css(col.ink):'#fff');
+  r.hidden=false;closeSheet();
+}
+function rdStop(){RD.tok++;RD.playing=false;hush();rdUi()}
+function rdClose(){
+  if($('reader').hidden)return;
+  rdStop();RD.job=0;$('reader').hidden=true;$('rdText').innerHTML='';RD.rows=[];
+}
+function rdSleep(){
+  // page went to the background: stop talking and give the memory back
+  if(!$('reader').hidden&&RD.state==='busy')rdClose();else rdStop();
+  if(RD.worker){try{RD.worker.terminate()}catch(e){}RD.worker=null;RD.ready=false}
+}
+async function ocrSaved(){
+  if(RD.ready)return true;
+  try{return !!(await caches.match(new URL('ocr/rec.onnx',location.href).href))}catch(e){return false}
+}
+function ocrWorker(){
+  if(RD.worker)return RD.worker;
+  const w=new Worker('ocr/worker.js',{type:'module'});
+  w.onmessage=e=>{
+    const m=e.data;
+    if(m.type==='download'){if(RD.state==='busy'&&!RD.ready)rdMsg('下載辨識資料　'+Math.round(m.loaded/m.total*100)+'%',m.loaded/m.total)}
+    else if(m.type==='starting'){RD.ready=true;if(RD.state==='busy')rdMsg('準備辨識',0)}
+    else if(m.job!==RD.job)return;
+    else if(m.type==='reading')rdMsg('正在找字',0.05);
+    else if(m.type==='line')rdMsg('正在辨識　'+m.done+'／'+m.total+' 行',m.done/m.total);
+    else if(m.type==='retry')rdMsg('換個方向再看一次',0.05);
+    else if(m.type==='result')rdShow(m);
+    else if(m.type==='error')rdFail(m.message);
+  };
+  w.onerror=e=>{rdFail(e&&e.message||'worker')};
+  RD.worker=w;return w;
+}
+function rdFail(msg){
+  console.warn('read aloud:',msg);
+  if(RD.worker){try{RD.worker.terminate()}catch(e){}RD.worker=null;RD.ready=false}
+  if($('reader').hidden)return;
+  RD.job=0;rdState('fail');
+  const offline=navigator.onLine===false;
+  rdMsg(offline?'現在沒有網路，辨識資料還沒下載過。連上網路再試一次。':'這支手機沒辦法在裡面辨識文字。可以按「關閉」，改按「分享」，交給 Gemini 或 Google 來唸。',0,true);
+}
+function rdStart(){
+  if(!st.frozen||!fz.width){rdClose();return}
+  RD.job=++RD.seq;rdState('busy');rdMsg(RD.ready?'正在找字':'準備中',0,'正在辨識，請等一下');
+  let w;try{w=ocrWorker()}catch(e){rdFail(String(e));return}
+  // the picture the way the person has turned it
+  const r=st.rot,odd=r%2===1,k=Math.min(1,2000/Math.max(fz.width,fz.height));
+  const fw=Math.round(fz.width*k),fh=Math.round(fz.height*k);
+  const c=document.createElement('canvas');c.width=odd?fh:fw;c.height=odd?fw:fh;
+  const x=c.getContext('2d',{willReadFrequently:true});x.translate(c.width/2,c.height/2);x.rotate(r*Math.PI/2);x.drawImage(fz,-fw/2,-fh/2,fw,fh);
+  const d=x.getImageData(0,0,c.width,c.height);
+  w.postMessage({type:'read',job:RD.job,width:d.width,height:d.height,buffer:d.data.buffer},[d.data.buffer]);
+}
+async function readAloud(){
+  if(!st.frozen)return;
+  speak('唸出來',true);                           // spoken at once, inside the tap, so later speech is allowed on iPhone
+  rdOpen();rdState('busy');rdMsg('準備中',0);
+  if(await ocrSaved())rdStart();
+  else{rdState('ask');speak('第一次要先下載辨識資料，大約三十三 MB，建議連 Wi-Fi。要下載，請按「下載並開始」。',true)}
+}
+function rdShow(m){
+  const rows=m.rows||[],box=$('rdText');box.innerHTML='';
+  const good=rows.filter(r=>r.m>=LOWQ);
+  if(!rows.length||!good.length){
+    RD.job=0;rdState('fail');
+    rdMsg(rows.length?'字看不清楚。請對準一點、靠近一點、光線亮一點，再凍結一次。':'這張照片裡找不到字。',0,true);return;
+  }
+  RD.rows=rows;
+  rows.forEach((r,i)=>{
+    const p=document.createElement('p');p.className='ln'+(r.m<LOWQ?' q':'');p.textContent=(r.m<LOWQ?'？ ':'')+r.t;p.dataset.i=i;
+    if(r.m<LOWQ)p.setAttribute('aria-label','這一行看不清楚：'+r.t);
+    box.appendChild(p);
+  });
+  rdState('text');$('rdScroll').scrollTop=0;vib(25);
+  rdPlayFrom(0);
+}
+function rdMark(i){
+  document.querySelectorAll('#rdText .ln.on').forEach(e=>e.classList.remove('on'));
+  const el=i>=0&&$('rdText').children[i];
+  if(el){el.classList.add('on');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){el.scrollIntoView()}}
+}
+function utter(text,done){
+  if(!('speechSynthesis' in window)){setTimeout(done,1500);return}
+  let fin=false;const end=()=>{if(fin)return;fin=true;done()};
+  try{
+    const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=1;if(zhVoice)u.voice=zhVoice;
+    u.onend=end;u.onerror=end;
+    setTimeout(end,3000+text.length*500);         // some phones never report the end of an utterance
+    speechSynthesis.speak(u);
+  }catch(e){setTimeout(end,300)}
+}
+function rdPlayFrom(i){
+  rdStop();const tok=++RD.tok;RD.i=i;RD.playing=true;rdUi();
+  const step=()=>{
+    if(tok!==RD.tok)return;
+    if(RD.i>=RD.rows.length){
+      rdMark(-1);
+      utter('唸完了。這些字是機器認出來的，可能有錯。藥量、金額、日期這些重要的事，請再確認一次。',()=>{if(tok===RD.tok){RD.playing=false;RD.i=0;rdUi()}});
+      return;
+    }
+    const r=RD.rows[RD.i];rdMark(RD.i);
+    utter(r.m<LOWQ?'這一行看不清楚':r.t,()=>{if(tok!==RD.tok)return;RD.i++;step()});
+  };
+  setTimeout(step,120);
+}
+$('rdGo').addEventListener('click',()=>{speak('開始下載',true);rdStart()});
+$('rdNo').addEventListener('click',rdClose);
+$('rdClose').addEventListener('click',rdClose);
+$('rdPlay').addEventListener('click',()=>{if(RD.playing)rdStop();else rdPlayFrom(RD.i<RD.rows.length?RD.i:0)});
+$('rdSmall').addEventListener('click',()=>{if(S.readSize>0){S.readSize--;save();rdUi()}else vib([30,50,30])});
+$('rdBig').addEventListener('click',()=>{if(S.readSize<READ_SIZES.length-1){S.readSize++;save();rdUi()}else vib([30,50,30])});
+$('rdText').addEventListener('click',e=>{const p=e.target.closest('.ln');if(p)rdPlayFrom(+p.dataset.i)});
+
 /* ---------- screen stays on; camera rests while the page is hidden ---------- */
 let wake=null;
 async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen')}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{
   if(!st.started)return;
   if(document.visibilityState==='visible'){keepAwake();startCam().catch(camFail)}
-  else{st.torch=false;hush();stopCam();ui()}
+  else{st.torch=false;hush();stopCam();ui();rdSleep()}
 });
 addEventListener('pagehide',()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}});
 
@@ -922,7 +1110,7 @@ async function begin(fromTap){
   if(first)showCoach(true);
   else{showHints();if(!STANDALONE&&!S.a2hsDone&&S.opens===3)showA2hs()}
 }
-const COACH_TEXT='怎麼用。點畫面上半邊，放大。遠的東西也可以，像望遠鏡。點畫面下半邊，縮小。按住畫面不放，可以看全貌，放開就回來。按凍結，畫面會停住，可以拿近慢慢看。拍歪了可以轉向、拉正。想當鏡子，按更多，打開當鏡子用。';
+const COACH_TEXT='怎麼用。點畫面上半邊，放大。遠的東西也可以，像望遠鏡。點畫面下半邊，縮小。按住畫面不放，可以看全貌，放開就回來。按凍結，畫面會停住，可以拿近慢慢看。還能轉向、拉正，也可以把字唸出來。想當鏡子，按更多，打開當鏡子用。';
 let coachThenA2hs=false;
 function showCoach(first){coachThenA2hs=first&&!STANDALONE;$('coach').hidden=false;if(first)speak(COACH_TEXT);$('coachOk').focus({preventScroll:true})}
 $('coachRead').addEventListener('click',()=>speak(COACH_TEXT,true));
@@ -969,7 +1157,7 @@ addEventListener('orientationchange',()=>setTimeout(fit,250));
 requestAnimationFrame(loop);
 if(S.seen&&!INAPP){$('start').hidden=true;begin(false)}     // returning users go straight to the camera, with their own settings
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-window.__kuoshiji={S:()=>S,st};   // for testing
+window.__kuoshiji={S:()=>S,st,RD};   // for testing
 })();
 </script>
 </body>
