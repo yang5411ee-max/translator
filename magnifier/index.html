@@ -264,7 +264,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 試用版 1.4</p>
+  <p class="fine ver">擴視機 試用版 1.5</p>
 </section>
 
 <section id="reader" hidden aria-labelledby="rdT">
@@ -972,7 +972,7 @@ $('bReset').addEventListener('click',()=>{
 
 /* ---------- read aloud: recognise the text in the frozen picture on this device, show it large, speak it ---------- */
 const RD={worker:null,job:0,seq:0,rows:[],i:0,playing:false,tok:0,state:'',ready:false};
-const LOWQ=0.8;                                   // below this a line is treated as "could not make it out"
+const LOWQ=0.8,BADQ=0.5;                          // below LOWQ a line is read as a guess and marked; below BADQ it is not read at all
 const READ_SIZES=[30,38,46,58,72];
 const RATES=[0.8,1,1.25];                         // reading speed: 慢, 普通, 快
 const PLAY_ICON={play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>'};
@@ -1038,13 +1038,52 @@ function rdStart(){
   if(!st.frozen||!fz.width){rdClose();return}
   RD.job=++RD.seq;rdState('busy');rdMsg(RD.ready?'正在找字':'準備中',0,'正在辨識，請等一下');
   let w;try{w=ocrWorker()}catch(e){rdFail(String(e));return}
-  // the picture the way the person has turned it
+  // Read what is on the screen, not the whole photograph: the person has already framed what they want.
+  let img=null;try{img=grabView()}catch(e){console.warn('grabView',e)}
+  if(!img)img=grabWhole();
+  w.postMessage({type:'read',job:RD.job,width:img.w,height:img.h,buffer:img.data.buffer},[img.data.buffer]);
+}
+function grabView(){
+  // Redraw the current view (same zoom, position, turn and straightening) off screen, in its true colours and never
+  // mirrored, enlarged when the framed area is small so that small text reaches a size the recogniser can find.
+  if(!glOK||!st.srcW)return null;
+  const g=viewGeom(),long=Math.max(g.W,g.H);
+  const k=clamp(2*long*g.px,960,2000)/long;
+  const w=Math.max(2,Math.round(g.W*k)),h=Math.max(2,Math.round(g.H*k));
+  const fb=gl.createFramebuffer(),tx=gl.createTexture();let out=null;
+  try{
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tx);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE){
+      const a=st.rot*90*D;
+      gl.viewport(0,0,w,h);
+      gl.uniform2f(U.uRes,w,h);gl.uniform2f(U.uSrc,st.srcW,st.srcH);gl.uniform2f(U.uPan,st.pan[0],st.pan[1]);
+      gl.uniform2f(U.uRot,Math.round(Math.cos(a)),Math.round(Math.sin(a)));
+      gl.uniform1f(U.uPx,g.px/k);gl.uniform1f(U.uMirror,1);
+      gl.uniformMatrix3fv(U.uH,false,st.frozen&&st.fix&&st.Hf?st.Hf:IDENT);
+      gl.uniform1f(U.uTwo,0);gl.uniform1f(U.uBright,0);gl.uniform1f(U.uContrast,1);gl.uniform1f(U.uSharp,0);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      const raw=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,raw);
+      const data=new Uint8ClampedArray(w*h*4),row=w*4;           // the frame buffer is stored bottom row first
+      for(let y=0;y<h;y++)data.set(raw.subarray((h-1-y)*row,(h-y)*row),y*row);
+      out={data,w,h};
+    }
+  }finally{
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(tx);gl.activeTexture(gl.TEXTURE0);dirty=true;
+  }
+  return out;
+}
+function grabWhole(){
+  // fallback when the view cannot be redrawn: the whole frozen picture, turned the way the person has it
   const r=st.rot,odd=r%2===1,k=Math.min(1,2000/Math.max(fz.width,fz.height));
   const fw=Math.round(fz.width*k),fh=Math.round(fz.height*k);
   const c=document.createElement('canvas');c.width=odd?fh:fw;c.height=odd?fw:fh;
   const x=c.getContext('2d',{willReadFrequently:true});x.translate(c.width/2,c.height/2);x.rotate(r*Math.PI/2);x.drawImage(fz,-fw/2,-fh/2,fw,fh);
   const d=x.getImageData(0,0,c.width,c.height);
-  w.postMessage({type:'read',job:RD.job,width:d.width,height:d.height,buffer:d.data.buffer},[d.data.buffer]);
+  return{data:d.data,w:d.width,h:d.height};
 }
 async function readAloud(){
   if(!st.frozen)return;
@@ -1055,7 +1094,7 @@ async function readAloud(){
 }
 function rdShow(m){
   const rows=m.rows||[],box=$('rdText');box.innerHTML='';
-  const good=rows.filter(r=>r.m>=LOWQ);
+  const good=rows.filter(r=>r.m>=BADQ);
   if(!rows.length||!good.length){
     RD.job=0;rdState('fail');
     rdMsg(rows.length?'字看不清楚。請對準一點、靠近一點、光線亮一點，再凍結一次。':'這張照片裡找不到字。',0,true);return;
@@ -1063,7 +1102,7 @@ function rdShow(m){
   RD.rows=rows;
   rows.forEach((r,i)=>{
     const p=document.createElement('p');p.className='ln'+(r.m<LOWQ?' q':'');p.textContent=(r.m<LOWQ?'？ ':'')+r.t;p.dataset.i=i;
-    if(r.m<LOWQ)p.setAttribute('aria-label','這一行看不清楚：'+r.t);
+    if(r.m<LOWQ)p.setAttribute('aria-label','這一行不太確定：'+r.t);
     box.appendChild(p);
   });
   rdState('text');$('rdScroll').scrollTop=0;vib(25);
@@ -1094,7 +1133,7 @@ function rdPlayFrom(i){
       return;
     }
     const r=RD.rows[RD.i];rdMark(RD.i);
-    utter(r.m<LOWQ?'這一行看不清楚':r.t,()=>{if(tok!==RD.tok)return;RD.i++;step()});
+    utter(r.m<BADQ?'這一行看不清楚':r.m<LOWQ?'這一行不太確定。'+r.t:r.t,()=>{if(tok!==RD.tok)return;RD.i++;step()});
   };
   setTimeout(step,120);
 }
