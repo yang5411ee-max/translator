@@ -144,6 +144,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
 .steps li::before{content:counter(n);width:56px;height:56px;border-radius:50%;background:var(--signal);color:#000;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
 .steps svg{width:34px;height:34px;vertical-align:-8px;margin:0 2px}
 .steps small{display:block;font-size:20px;font-weight:700;margin-top:2px}
+#vhelp .in{gap:14px}#vhelp .steps{gap:10px}#vhelp .steps li{font-size:23px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-height:720px){   /* small phones: keep the how-to page and its button on one screen */
   #coach{padding-top:calc(10px + var(--sat));padding-bottom:calc(10px + var(--sab))}
@@ -239,6 +240,9 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
   <div class="row"><h3>「配色」按鈕輪流哪幾種</h3><div id="swatches"></div></div>
   <div class="row" id="rowCam" hidden><div class="line2"><h3>鏡頭</h3><button id="bCam" class="btn">換鏡頭</button></div>
     <p style="margin:10px 0 0">靠近看會糊的話，換一顆鏡頭試試。</p></div>
+  <div class="row"><h3>唸字的聲音</h3>
+    <div class="seg" id="segRate"><button class="btn" data-v="0">慢</button><button class="btn" data-v="1">普通</button><button class="btn" data-v="2">快</button></div>
+    <div class="two" style="margin-top:10px"><button id="bTry" class="btn">試聽</button><button id="bVoiceHelp" class="btn">換聲音</button></div></div>
   <div class="row"><div class="line2"><h3>語音提示</h3><button id="tVoice" class="btn sw" role="switch" aria-checked="true">開</button></div></div>
   <div class="row" id="rowVib"><div class="line2"><h3>震動</h3><button id="tVib" class="btn sw" role="switch" aria-checked="true">開</button></div></div>
   <div class="row stack">
@@ -247,7 +251,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 試用版 1.2</p>
+  <p class="fine ver">擴視機 試用版 1.3</p>
 </section>
 
 <section id="reader" hidden aria-labelledby="rdT">
@@ -313,6 +317,15 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
   </div>
 </section>
 
+<section id="vhelp" class="page" hidden aria-labelledby="t4">
+  <div class="in">
+    <h2 id="t4">換一個好聽的聲音</h2>
+    <p>擴視機用的是這支手機自己的聲音，唸的內容不會傳出去。聲音要到手機的設定裡換。</p>
+    <div id="vhelpBody" class="stack"></div>
+    <div class="two"><button id="vhelpRead" class="btn">唸給我聽</button><button id="vhelpClose" class="btn primary" style="min-height:64px;font-size:26px">關閉</button></div>
+  </div>
+</section>
+
 <script>
 (()=>{
 'use strict';
@@ -340,7 +353,7 @@ const COLORS=[
 const MODES={near:'放大鏡',mirror:'鏡子'};   // near = back camera, for near and far alike; mirror = front camera
 const DEF={mode:'near',zoom:{near:2,mirror:1.5},color:{near:'full',mirror:'full'},
   enabled:['full','wb','bw','by','yb','uy'],guide:0,guideDir:'h',maskH:1,bright:0,contrast:0,sharp:1,
-  voice:true,vib:true,tilt:false,readSize:2,camId:'',seen:false,opens:0,a2hsDone:false};
+  voice:true,vib:true,tilt:false,readSize:2,rate:1,camId:'',seen:false,opens:0,a2hsDone:false};
 const RANGE={bright:[-3,3],contrast:[-3,3],sharp:[0,4]};
 
 /* ---------- settings (kept in this browser only) ---------- */
@@ -358,7 +371,7 @@ function load(){
   o.enabled=o.enabled.filter(i=>ids.includes(i));if(!o.enabled.length)o.enabled=DEF.enabled.slice();
   for(const m in MODES){if(!ids.includes(o.color[m]))o.color[m]='full';o.zoom[m]=clamp(+o.zoom[m]||1,1,24)}
   for(const k in RANGE)o[k]=clamp(Math.round(+o[k]||0),RANGE[k][0],RANGE[k][1]);
-  o.readSize=clamp(o.readSize|0,0,4);o.guide=clamp(o.guide|0,0,2);o.maskH=clamp(o.maskH|0,0,2);if(o.guideDir!=='v')o.guideDir='h';
+  o.readSize=clamp(o.readSize|0,0,4);o.rate=clamp(o.rate|0,0,2);o.guide=clamp(o.guide|0,0,2);o.maskH=clamp(o.maskH|0,0,2);if(o.guideDir!=='v')o.guideDir='h';
   return o;
 }
 let S=load(),saveT=0;
@@ -885,6 +898,7 @@ function ui(){
   // sheet
   document.querySelectorAll('#segDir .btn').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.guideDir?'true':'false'));
   document.querySelectorAll('#segMask .btn').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===S.maskH?'true':'false'));
+  document.querySelectorAll('#segRate .btn').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===S.rate?'true':'false'));
   $('oBright').textContent=levelText('bright');$('oContrast').textContent=levelText('contrast');$('oSharp').textContent=levelText('sharp');
   const sw=(id,on)=>{const e=$(id);e.setAttribute('aria-checked',on?'true':'false');e.setAttribute('aria-pressed',on?'true':'false');e.textContent=on?'開':'關'};
   sw('tMirror',S.mode==='mirror');sw('tVoice',S.voice);sw('tVib',S.vib);
@@ -947,6 +961,7 @@ $('bReset').addEventListener('click',()=>{
 const RD={worker:null,job:0,seq:0,rows:[],i:0,playing:false,tok:0,state:'',ready:false};
 const LOWQ=0.8;                                   // below this a line is treated as "could not make it out"
 const READ_SIZES=[30,38,46,58,72];
+const RATES=[0.8,1,1.25];                         // reading speed: 慢, 普通, 快
 const PLAY_ICON={play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>'};
 function rdState(x){
   RD.state=x;
@@ -1050,7 +1065,7 @@ function utter(text,done){
   if(!('speechSynthesis' in window)){setTimeout(done,1500);return}
   let fin=false;const end=()=>{if(fin)return;fin=true;done()};
   try{
-    const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=1;if(zhVoice)u.voice=zhVoice;
+    const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=RATES[S.rate];if(zhVoice)u.voice=zhVoice;
     u.onend=end;u.onerror=end;
     setTimeout(end,3000+text.length*500);         // some phones never report the end of an utterance
     speechSynthesis.speak(u);
@@ -1148,6 +1163,30 @@ function showA2hs(){fillA2hs();$('a2hs').hidden=false;$('a2hsLater').textContent
 $('a2hsRead').addEventListener('click',()=>speak('加到主畫面。'+a2hsText,true));
 $('a2hsLater').addEventListener('click',()=>{hush();$('a2hs').hidden=true;showHints()});
 $('bStart').addEventListener('click',()=>{$('bStart').disabled=true;begin(true).finally(()=>{$('bStart').disabled=false})});
+
+/* ---------- the voice: it is the phone's own, so the only things to set here are speed and a sample ---------- */
+const SAMPLE='這是擴視機唸字的聲音。每日三次，每次一粒，飯後服用。';
+function sample(){hush();setTimeout(()=>utter(SAMPLE,()=>{}),90)}
+$('segRate').addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;S.rate=+b.dataset.v;save();ui();sample()});
+$('bTry').addEventListener('click',sample);
+let vhelpText='';
+function showVhelp(){
+  const box=$('vhelpBody');
+  if(ANDROID){
+    box.innerHTML='<ol class="steps"><li><span>打開手機的「設定」，在上面搜尋「文字轉語音」</span></li><li><span>「偏好的引擎」選有 Google 的那一個</span></li><li><span>按「安裝語音資料」，選「中文（台灣）」下載，再挑一個喜歡的聲音</span></li><li><span>回到擴視機，按「更多」裡的「試聽」</span></li></ol><p class="note" style="font-size:20px">找不到時：「設定」→「無障礙」→「文字轉語音輸出」。</p>';
+    vhelpText='第一步，打開手機的設定，在上面搜尋文字轉語音。第二步，偏好的引擎，選有 Google 的那一個。第三步，按安裝語音資料，選中文台灣，把語音下載下來，再挑一個喜歡的聲音。第四步，回到擴視機，按更多裡的試聽。';
+  }else if(IOS){
+    box.innerHTML='<p class="note">iPhone 和 iPad 的網頁只能用內建的中文聲音，沒辦法換成另外下載的聲音。</p><p>可以在「更多」裡把速度調成「慢」，聽起來會清楚一點。</p>';
+    vhelpText='iPhone 和 iPad 的網頁只能用內建的中文聲音，沒辦法換成另外下載的聲音。可以在更多裡把速度調成慢，聽起來會清楚一點。';
+  }else{
+    box.innerHTML='<p class="note">請到這台裝置的系統設定，找「文字轉語音」或「語音」，安裝中文（台灣）的語音。</p>';
+    vhelpText='請到這台裝置的系統設定，找文字轉語音，安裝中文台灣的語音。';
+  }
+  closeSheet();$('vhelp').hidden=false;$('vhelpClose').focus({preventScroll:true});
+}
+$('bVoiceHelp').addEventListener('click',showVhelp);
+$('vhelpRead').addEventListener('click',()=>speak('換一個好聽的聲音。擴視機用的是這支手機自己的聲音，要在手機的設定裡換。'+vhelpText,true));
+$('vhelpClose').addEventListener('click',()=>{hush();$('vhelp').hidden=true});
 
 /* ---------- boot ---------- */
 buildSwatches();ui();
