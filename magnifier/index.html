@@ -258,13 +258,15 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <div class="two" style="margin-top:10px"><button id="bTry" class="btn">試聽</button><button id="bVoiceHelp" class="btn">換聲音</button></div></div>
   <div class="row"><div class="line2"><h3>語音提示</h3><button id="tVoice" class="btn sw" role="switch" aria-checked="true">開</button></div></div>
   <div class="row" id="rowVib"><div class="line2"><h3>震動</h3><button id="tVib" class="btn sw" role="switch" aria-checked="true">開</button></div></div>
+  <div class="row"><div class="line2"><h3 id="hCount">匿名計算次數</h3><button id="tCount" class="btn sw" role="switch" aria-checked="true" aria-labelledby="hCount">開</button></div>
+    <p style="margin:10px 0 0">只算打開幾次、用了哪些功能，讓我們知道有多少人在用。不會傳畫面、照片和文字，也不知道你是誰。</p></div>
   <div class="row stack">
     <button id="bHelp" class="btn">怎麼用</button>
     <button id="bA2hs" class="btn">加到主畫面的教學</button>
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 試用版 1.5</p>
+  <p class="fine ver">擴視機 試用版 1.6</p>
 </section>
 
 <section id="reader" hidden aria-labelledby="rdT">
@@ -302,7 +304,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <p id="startErr" class="note err" hidden></p>
     <button id="bStart" class="btn primary">開始使用</button>
     <p id="startTip">按下去以後，手機會問可不可以使用相機，請按「允許」。</p>
-    <p>畫面只在這支手機裡處理，不會上傳。</p>
+    <p>畫面只在這支手機裡處理，不會上傳。只匿名計算使用次數，不會知道你是誰。</p>
     <p class="ver">試用版</p>
   </div>
 </section>
@@ -389,6 +391,62 @@ function load(){
 }
 let S=load(),saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}},150)}
+
+/* ---------- 匿名使用次數（共用程式：usage-count/count.js，改這裡要一起改每個工具裡的那一份） ----------
+   只送：工具名稱、日期、打開幾次、哪些功能各用幾次，和這台裝置自己抽的亂數編號。
+   不送：畫面、照片、錄音、文字、點了什麼字、位置；也不帶任何帳號。
+   使用者可以關掉，關掉就不記也不送。沒有網路時先留在這台裝置，下次有網路再送。寧可少算，不重複算。 */
+function makeCount(tool, key) {
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfFQXTQV5oFuG8Wq4PIvqyEzZCcweVA8s5CI6lX_0aah2l65Q/formResponse';
+  const DAY = 864e5, ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+  let c = {off: false, id: '', q: {}}, started = false, hidden = 0;
+  const last = {};
+  try {
+    const s = JSON.parse(localStorage.getItem(key) || 'null');
+    if (s && typeof s === 'object') c = {off: s.off === true, id: typeof s.id === 'string' ? s.id : '', q: s.q && typeof s.q === 'object' ? s.q : {}};
+  } catch (e) {}
+  for (const d in c.q) { const b = c.q[d]; if (!(Date.now() - Date.parse(d) < 60 * DAY) || !b || !(b.n >= 0) || !b.f || typeof b.f !== 'object') delete c.q[d]; }
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify(c)); } catch (e) {} };
+  const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  const box = day => c.q[day] || (c.q[day] = {n: 0, f: {}});
+  function open() {                         // 一次使用；放到背景超過 30 分鐘再回來，算新的一次
+    started = true; if (c.off) return;
+    box(today()).n++; keep(); setTimeout(send, 3000);
+  }
+  function use(name, gap) {                 // gap：這段時間（毫秒）內連按同一個功能只算一次
+    const now = Date.now(); if (c.off || (gap && now - (last[name] || 0) < gap)) return;
+    last[name] = now; const f = box(today()).f; f[name] = (f[name] || 0) + 1; keep();
+  }
+  function send() {
+    if (c.off || navigator.onLine === false) return;
+    const q = c.q, days = Object.keys(q); if (!days.length) return;
+    if (!c.id) c.id = 'p' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => ABC[x & 31]).join('');
+    c.q = {}; keep();                       // 先拿掉再送，才不會重複算
+    days.forEach(day => {
+      const b = q[day], body = new URLSearchParams({
+        'entry.576565665': tool, 'entry.1931113078': day, 'entry.93756520': c.id, 'entry.1522952230': String(b.n),
+        'entry.1751685293': Object.keys(b.f).map(k => k + '=' + b.f[k]).join(';')
+      });
+      fetch(FORM, {method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true, body}).catch(() => {
+        if (c.off) return;                  // 沒送出去：放回來，下次再送
+        const t = box(day); t.n += b.n; for (const k in b.f) t.f[k] = (t.f[k] || 0) + b.f[k]; keep();
+      });
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hidden = Date.now(); send(); return; }
+    const away = hidden ? Date.now() - hidden : 0; hidden = 0;
+    if (started && away > 30 * 6e4) open();
+  });
+  addEventListener('pagehide', send);
+  addEventListener('online', send);
+  return {
+    open, use, send, on: () => !c.off,
+    set(v) { c.off = !v; if (c.off) { c.id = ''; c.q = {}; } keep(); },     // 關掉：連亂數編號一起丟掉
+    forget() { c.id = ''; c.q = {}; keep(); }
+  };
+}
+const Count=makeCount('擴視機','kuoshiji.count.v1');
 
 /* ---------- runtime state ---------- */
 const video=$('cam'),stage=$('stage'),cv=$('gl');
@@ -726,7 +784,7 @@ function freeze(){
   fz.getContext('2d').drawImage(video,0,0);
   hideHints();st.Hf=computeH();st.fix=false;st.frozen=true;st.rot=0;
   upload(fz,fz.width,fz.height);
-  prepShare();ui();dirty=true;
+  prepShare();ui();dirty=true;Count.use('凍結');
   vib(25);toast('已凍結','已凍結，可以拿近看');
 }
 function unfreeze(quiet){
@@ -761,19 +819,19 @@ async function straighten(){
     return;
   }
   if(st.Hf===IDENT){vib([30,50,30]);toast('這一張已經是正的');return}
-  st.fix=true;st.pan=[0,0];ui();dirty=true;vib(12);toast('拉正','已經拉正');
+  st.fix=true;st.pan=[0,0];ui();dirty=true;vib(12);Count.use('拉正');toast('拉正','已經拉正');
 }
 async function share(){
   const f=st.shareFile;if(!f){toast('照片還在準備，請再按一次');return}
   if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
     speak('分享照片，請選要用的 App');
-    try{await navigator.share({files:[f],title:'擴視機照片'})}
+    try{await navigator.share({files:[f],title:'擴視機照片'});Count.use('分享照片')}
     catch(e){if(e&&e.name!=='AbortError')download(f)}
   }else download(f);
 }
 function download(f){
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(u),5000);
+  setTimeout(()=>URL.revokeObjectURL(u),5000);Count.use('分享照片');
   toast('這個瀏覽器不能直接分享，照片已存到下載');
 }
 
@@ -865,20 +923,20 @@ function hideHints(){stage.classList.remove('hints')}
 /* ---------- toolbar actions ---------- */
 function nextColor(){
   const list=COLORS.filter(c=>S.enabled.includes(c.id)),i=list.findIndex(c=>c.id===S.color[S.mode]);
-  const n=list[(i+1)%list.length];S.color[S.mode]=n.id;save();ui();dirty=true;vib(12);toast(n.name);
+  const n=list[(i+1)%list.length];S.color[S.mode]=n.id;save();ui();dirty=true;vib(12);Count.use('換配色',1e4);toast(n.name);
 }
-function nextGuide(){S.guide=(S.guide+1)%3;save();ui();vib(12);toast(['導讀關閉','導讀線','遮罩'][S.guide])}
+function nextGuide(){S.guide=(S.guide+1)%3;save();ui();vib(12);if(S.guide)Count.use('導讀線或遮罩',1e4);toast(['導讀關閉','導讀線','遮罩'][S.guide])}
 function light(){
-  if(S.mode==='mirror'){st.ring=!st.ring;ui();vib(12);toast(st.ring?'補光開':'補光關');return}
+  if(S.mode==='mirror'){st.ring=!st.ring;ui();vib(12);if(st.ring)Count.use('開燈');toast(st.ring?'補光開':'補光關');return}
   if(!st.torchOK)return;
-  st.torch=!st.torch;pushCam();ui();vib(12);toast(st.torch?'開燈':'關燈');
+  st.torch=!st.torch;pushCam();ui();vib(12);if(st.torch)Count.use('開燈');toast(st.torch?'開燈':'關燈');
 }
 async function setMode(m){
   if(m===S.mode||!MODES[m])return;
   const was=S.mode;if(st.frozen)unfreeze(true);
   st.torch=false;st.ring=false;st.pan=[0,0];endPeek();
   S.mode=m;save();ui();closeSheet();
-  if(m==='mirror')toast('鏡子','當鏡子用，換成前面的鏡頭');else toast('放大鏡','回到放大鏡');
+  if(m==='mirror'){Count.use('當鏡子用');toast('鏡子','當鏡子用，換成前面的鏡頭')}else toast('放大鏡','回到放大鏡');
   if((was==='mirror')!==(m==='mirror')){try{await startCam()}catch(e){camFail(e)}}
   else pushCam();
   ui();dirty=true;
@@ -914,7 +972,7 @@ function ui(){
   document.querySelectorAll('#segRate .btn').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===S.rate?'true':'false'));
   $('oBright').textContent=levelText('bright');$('oContrast').textContent=levelText('contrast');$('oSharp').textContent=levelText('sharp');
   const sw=(id,on)=>{const e=$(id);e.setAttribute('aria-checked',on?'true':'false');e.setAttribute('aria-pressed',on?'true':'false');e.textContent=on?'開':'關'};
-  sw('tMirror',S.mode==='mirror');sw('tVoice',S.voice);sw('tVib',S.vib);
+  sw('tMirror',S.mode==='mirror');sw('tVoice',S.voice);sw('tVib',S.vib);sw('tCount',Count.on());
   $('rowVib').hidden=!navigator.vibrate;
   $('rowCam').hidden=st.backs.length<2||S.mode==='mirror';
   document.querySelectorAll('.swt').forEach(x=>x.setAttribute('aria-pressed',S.enabled.includes(x.dataset.v)?'true':'false'));
@@ -958,6 +1016,7 @@ document.querySelectorAll('.step .btn').forEach(b=>b.addEventListener('click',()
 }));
 $('tVoice').addEventListener('click',()=>{S.voice=!S.voice;save();ui();if(!S.voice)hush();toast('語音提示　'+(S.voice?'開':'關'))});
 $('tVib').addEventListener('click',()=>{S.vib=!S.vib;save();ui();vib(30);toast('震動　'+(S.vib?'開':'關'))});
+$('tCount').addEventListener('click',()=>{Count.set(!Count.on());ui();vib(12);toast('匿名計算次數　'+(Count.on()?'開':'關'))});
 $('bCam').addEventListener('click',nextCam);
 $('bHelp').addEventListener('click',()=>{closeSheet();showCoach(false)});
 $('bA2hs').addEventListener('click',()=>{closeSheet();showA2hs()});
@@ -1099,7 +1158,7 @@ function rdShow(m){
     RD.job=0;rdState('fail');
     rdMsg(rows.length?'字看不清楚。請對準一點、靠近一點、光線亮一點，再凍結一次。':'這張照片裡找不到字。',0,true);return;
   }
-  RD.rows=rows;
+  RD.rows=rows;Count.use('唸出來');
   rows.forEach((r,i)=>{
     const p=document.createElement('p');p.className='ln'+(r.m<LOWQ?' q':'');p.textContent=(r.m<LOWQ?'？ ':'')+r.t;p.dataset.i=i;
     if(r.m<LOWQ)p.setAttribute('aria-label','這一行不太確定：'+r.t);
@@ -1171,6 +1230,7 @@ async function begin(fromTap){
   if(!glOK&&!initGL()){const el=$('startErr');el.textContent='這支手機的瀏覽器太舊，不能顯示畫面。請更新瀏覽器。';el.hidden=false;$('start').hidden=false;return}
   try{await startCam()}catch(e){camFail(e);return}
   st.started=true;$('start').hidden=true;$('startErr').hidden=true;
+  Count.open();if(STANDALONE)Count.use('從主畫面打開');
   keepAwake();fit();ui();
   const first=!S.seen;S.seen=true;S.opens++;save();
   tiltQuiet();
