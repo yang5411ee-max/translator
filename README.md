@@ -33,6 +33,17 @@ https://yang5411ee-max.github.io/translator/magnifier/ 。給低視能長輩與�
 - 開過一次之後沒有網路也能用（`sw.js`）；有網路時每次打開都會拿最新版。
 - 檔案：`index.html`（全部程式）、`sw.js`、`manifest.json`、圖示；`ocr/` 是文字辨識（來源與授權見 `ocr/README.md`）。
 
+## aac/：我想說溝通板
+
+https://yang5411ee-max.github.io/translator/aac/ 。點圖卡就會說話的溝通板，給說話有困難的孩子和長輩；家長和治療師可以改圖卡、拍照、錄音，或用「評估帶入」產生個人版面。
+
+- 版面、照片和錄音只存在那台裝置（IndexedDB `aac-board`），不上傳、不用帳號、不用金鑰。設定裡可以下載備份、匯入備份。
+- iPhone、iPad 要先加到主畫面，再從圖示打開來做圖卡：在瀏覽器分頁裡做的，超過七天沒用會被系統清掉，而且主畫面和瀏覽器的資料是分開存的。網頁會在第一個畫面和進入編輯前提醒。
+- 開過一次之後沒有網路也能用（`sw.js`；改了檔案清單才需要換 `CACHE` 名稱）。
+- 2026-12-28 從 Google Apps Script 搬過來（那邊是放在別家網站的框裡，iPhone 不留資料）。舊連結會請人改用這裡；在舊的那邊做過版面的人，按「搬過去」會打開 `aac/?move=1`，問過才放進來。
+- 匿名計算使用次數，設定裡可以關掉；做法見 `usage-count/`。
+- 檔案：`index.html`（全部程式）、`sw.js`、`manifest.json`、圖示。
+
 ## usage-count/：匿名使用次數
 
 給民眾用的網頁工具共用的計數程式，只送次數，不收個人資料。說明見 `usage-count/README.md`。

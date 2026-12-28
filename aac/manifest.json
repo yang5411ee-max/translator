@@ -1,0 +1,17 @@
+{
+  "name": "我想說溝通板",
+  "short_name": "溝通板",
+  "description": "點圖卡就會說話的溝通板，給說話有困難的孩子和長輩",
+  "lang": "zh-Hant-TW",
+  "id": "/translator/aac/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5EFE3",
+  "theme_color": "#F5EFE3",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

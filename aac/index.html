@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我想說溝通板</title>
+<meta name="description" content="點圖卡就會說話的溝通板，給說話有困難的孩子和長輩。手機、平板打開就能用，免費。">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="溝通板">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F5EFE3" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#11141B" media="(prefers-color-scheme:dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
+<style>
+/* VOICE everyday tool for children, grandparents and therapists: warm, calm, very legible
+   IDEA a laminated picture-card communication board, each card edged in its category colour, tabs like binder index tabs
+   PICTURE the live board itself, filling the screen
+   COLOUR warm paper ground, deep navy ink, category colours on card edges, safety orange for the scan frame
+   TYPE Noto Sans TC 900/700 for labels, 500 for notes
+   LAYOUT sentence strip and tabs on top, cards fill the rest, yes/no column at the side; phones in portrait turn rows into columns */
+:root{--bg:#F5EFE3;--paper:#FFFCF6;--ink:#17203A;--muted:#596074;--line:#DDD2BE;--card:#FFFFFF;--chip:#EEE6D6;--accent:#1D5FD0;--accentInk:#FFFFFF;--scan:#FF6A00;--good:#1E8E4F;--bad:#D23B3B;--shade:0 1px 0 rgba(23,32,58,.06),0 3px 8px rgba(23,32,58,.08);--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC","Noto Sans CJK TC",system-ui,sans-serif;--emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141B;--paper:#191D26;--ink:#F3EFE7;--muted:#A9B0BE;--line:#323949;--card:#1F2431;--chip:#272D3B;--accent:#86AEFF;--accentInk:#0D1220;--good:#4CC47C;--bad:#FF7373;--shade:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11141B;--paper:#191D26;--ink:#F3EFE7;--muted:#A9B0BE;--line:#323949;--card:#1F2431;--chip:#272D3B;--accent:#86AEFF;--accentInk:#0D1220;--good:#4CC47C;--bad:#FF7373;--shade:none;color-scheme:dark}
+:root[data-aac-theme="light"]{--bg:#F5EFE3;--paper:#FFFCF6;--ink:#17203A;--muted:#596074;--line:#DDD2BE;--card:#FFFFFF;--chip:#EEE6D6;--accent:#1D5FD0;--accentInk:#FFFFFF;--good:#1E8E4F;--bad:#D23B3B;--shade:0 1px 0 rgba(23,32,58,.06),0 3px 8px rgba(23,32,58,.08);color-scheme:light}
+:root[data-aac-theme="dark"]{--bg:#11141B;--paper:#191D26;--ink:#F3EFE7;--muted:#A9B0BE;--line:#323949;--card:#1F2431;--chip:#272D3B;--accent:#86AEFF;--accentInk:#0D1220;--good:#4CC47C;--bad:#FF7373;--shade:none;color-scheme:dark}
+:root[data-aac-theme="contrast"]{--bg:#000;--paper:#000;--ink:#FFF;--muted:#FFE45C;--line:#FFE45C;--card:#000;--chip:#1C1C1C;--accent:#FFE45C;--accentInk:#000;--scan:#00E5FF;--good:#5CFF8A;--bad:#FF6B6B;--shade:none;color-scheme:dark}
+:root[data-aac-theme="contrast"] .card{border-color:#FFE45C}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--font);overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+#app{height:100%;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#top{display:flex;gap:8px;align-items:stretch;padding:10px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+#strip{flex:1;display:flex;align-items:center;gap:6px;min-height:70px;padding:6px 8px;background:var(--paper);border:2px solid var(--line);border-radius:16px;overflow-x:auto;scrollbar-width:none}
+#strip::-webkit-scrollbar{display:none}
+#strip .empty{color:var(--muted);padding:0 6px;white-space:nowrap}
+#strip .title{font:900 22px/1.2 var(--font);padding:0 6px;white-space:nowrap}
+.chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:56px;border-radius:10px;background:var(--chip);overflow:hidden}
+.chip .e{font:26px/1 var(--emoji)}
+.chip img{width:100%;height:34px;object-fit:cover}
+.chip .t{font:700 13px/1.25 var(--font);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sentCtl{display:flex;gap:8px}
+.ctl{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:66px;padding:4px 10px;border-radius:16px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:700 15px/1.2 var(--font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ctl svg{width:26px;height:26px}
+.ctl.say{background:var(--accent);border-color:var(--accent);color:var(--accentInk);min-width:88px}
+#util{display:flex;gap:6px;align-items:center}
+.util{width:46px;height:46px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.util svg{width:22px;height:22px}
+#bar2{display:flex;align-items:center;gap:8px;padding:0 max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+#tabs{position:relative;flex:1;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;padding:2px}
+#tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:50px;padding:4px 16px 4px 10px;border-radius:999px;border:3px solid var(--c);background:var(--paper);color:var(--ink);font:700 18px/1 var(--font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tab .ti{font:22px/1 var(--emoji)}
+.tab[aria-selected="true"]{background:var(--c);color:var(--ci)}
+#nav{display:flex;align-items:center;gap:6px}
+#nav b{font:700 15px var(--font);color:var(--muted);min-width:38px;text-align:center}
+.ctl.sm{min-width:52px;min-height:50px;font-size:26px}
+#modePill{flex:0 0 auto;font:700 14px/1.2 var(--font);color:var(--ink);background:var(--chip);border-radius:999px;padding:8px 12px;white-space:nowrap}
+#hint{display:flex;gap:10px;align-items:center;margin:0 max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));padding:8px 8px 8px 14px;border-radius:14px;background:var(--chip);font:500 15px/1.45 var(--font)}
+#hint p{margin:0;flex:1}
+#main{flex:1;min-height:0;display:flex;gap:var(--gap,12px);padding:0 max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#grid{flex:1;min-height:0;display:grid;gap:var(--gap,12px);grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));grid-template-rows:repeat(var(--rows,2),minmax(0,1fr))}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--cell,120px)*.035);padding:calc(var(--cell,120px)*.06);background:var(--card);color:var(--ink);border:calc(2px + var(--cell,120px)*.022) solid var(--c);border-radius:clamp(12px,calc(var(--cell,120px)*.12),26px);box-shadow:var(--shade);cursor:pointer;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;min-height:0;transition:transform .12s}
+.sym{position:relative;flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.sym .emo{font:calc(var(--cell,120px)*.46)/1 var(--emoji)}
+.sym img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:calc(var(--cell,120px)*.07)}
+.lbl{flex:0 0 auto;max-width:100%;font:900 calc(clamp(15px,calc(var(--cell,120px)*.15),46px)*var(--fs,1))/1.2 var(--font);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.textonly .lbl{font-size:calc(clamp(18px,calc(var(--cell,120px)*.25),72px)*var(--fs,1));white-space:normal;line-height:1.15}
+.lbl ruby{ruby-position:over}
+.lbl rt{font:700 .36em/1 var(--font);letter-spacing:0}
+.lbl .zy{display:block;font:700 .5em/1.2 var(--font);color:var(--muted)}
+.slot0{visibility:hidden}
+.slot{border:3px dashed var(--line);border-radius:18px;background:transparent;color:var(--muted);font:700 20px var(--font);cursor:pointer}
+.bdgs{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.bdg{font:700 13px/1 var(--font);font-style:normal;padding:5px 8px;border-radius:999px;background:#FFE7A3;color:#5A3B00}
+.bdg.rec{background:#D3F2DE;color:#0F5A2E}
+.prog{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p,0)*100%);background:var(--scan);opacity:.3;pointer-events:none}
+.scan-on{transform:scale(1.03);z-index:2}
+.hit{animation:hit .38s ease-out}
+@keyframes hit{0%{transform:scale(.93);filter:brightness(1.15)}100%{transform:none;filter:none}}
+#yesno{flex:0 0 clamp(92px,15vw,210px);display:grid;grid-template-rows:1fr 1fr;gap:var(--gap,12px)}
+.yn{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:22px;border:5px solid;background:var(--paper);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.yn .s{font:clamp(34px,6vw,72px)/1 var(--emoji)}
+.yn .l{font:900 clamp(22px,3.4vw,44px)/1.1 var(--font)}
+.yn.yes{border-color:var(--good);color:var(--good)}
+.yn.no{border-color:var(--bad);color:var(--bad)}
+#editbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));margin-bottom:8px;background:var(--paper);border-bottom:2px solid var(--line)}
+#editbar .eb-t{font:900 20px/1.2 var(--font);margin-right:4px}
+#editbar .eb-sub{flex-basis:100%;margin:0;font:500 15px/1.4 var(--font);color:var(--muted)}
+body:not(.editing) #editbar{display:none}
+body.editing #top,body.editing #hint{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:700 16px/1.2 var(--font);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:20px;height:20px}
+#scanBox{position:fixed;left:0;top:0;width:0;height:0;border:6px solid var(--scan);border-radius:20px;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 26px 6px rgba(255,106,0,.5);pointer-events:none;z-index:40;transition:left .12s,top .12s,width .12s,height .12s}
+#scanBox.grp{border-style:dashed;background:rgba(255,106,0,.07)}
+#scanBox span{position:absolute;left:6px;top:6px;background:var(--scan);color:#1A0D00;font:900 16px/1 var(--font);padding:7px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#scanBox span:empty{display:none}
+#modalRoot{position:fixed;inset:0;z-index:60;background:rgba(9,13,24,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#modalRoot:not(.open){display:none}
+.modal{width:min(780px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.35);overflow:hidden;user-select:text;-webkit-user-select:text;outline:none}
+.mhead{display:flex;align-items:center;gap:10px;padding:14px 16px 12px 22px;border-bottom:2px solid var(--line)}
+.mhead h2{flex:1;margin:0;font:900 21px/1.3 var(--font)}
+.mx{width:46px;height:46px;flex:0 0 auto;border-radius:12px;border:2px solid var(--line);background:var(--paper);font:700 20px var(--font);cursor:pointer}
+.mtabs{display:flex;gap:6px;padding:12px 22px 0;flex-wrap:wrap;border-bottom:2px solid var(--line)}
+.mtabs button{min-height:44px;padding:0 16px;border-radius:12px 12px 0 0;border:2px solid var(--line);border-bottom:0;margin-bottom:-2px;background:var(--chip);font:700 16px var(--font);cursor:pointer}
+.mtabs button[aria-selected="true"]{background:var(--paper);color:var(--accent);border-bottom:2px solid var(--paper)}
+.mbody{flex:1;overflow:auto;padding:18px 22px;-webkit-overflow-scrolling:touch}
+.mfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;padding:12px 22px;border-top:2px solid var(--line)}
+.mfoot .sp{flex:1}
+.field{margin:0 0 20px}
+.lab{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font:700 16px/1.35 var(--font);margin:0 0 8px}
+.ref{font:700 13px/1.2 var(--font);color:var(--accent);background:var(--chip);border-radius:6px;padding:3px 7px}
+.muted{color:var(--muted)}
+.small{font-size:14px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:700 15px/1.2 var(--font);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+input[type=text],input[type=search],input[type=tel],select{width:100%;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 16px var(--font)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;font:700 16px/1.3 var(--font);cursor:pointer}
+.tog input{width:24px;height:24px;flex:0 0 auto;accent-color:var(--accent)}
+.rng{display:flex;align-items:center;gap:12px}
+.rng input{flex:1;min-height:44px;accent-color:var(--accent)}
+.rng output{font:700 16px var(--font);min-width:64px;text-align:right;white-space:nowrap}
+.note{margin:6px 0 0;font:500 14px/1.55 var(--font);color:var(--muted)}
+.sect{font:900 18px/1.3 var(--font);margin:24px 0 12px;padding-top:16px;border-top:2px solid var(--line)}
+.sect:first-child{margin-top:0;padding-top:0;border-top:0}
+.stp{display:inline-flex;align-items:center;gap:8px;margin-right:14px}
+.stp b{min-width:48px;text-align:center}
+.swrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ce{display:grid;grid-template-columns:196px minmax(0,1fr);gap:22px}
+.ce-prev{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:10px;align-items:center}
+.ce-prev .card{width:178px;height:178px;cursor:default}
+.picker{margin-top:10px;border:2px solid var(--line);border-radius:14px;padding:10px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:270px;overflow:auto;margin-top:8px}
+.pgrid button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:10px;border:2px solid transparent;background:var(--chip);cursor:pointer}
+.pgrid .e{font:30px/1 var(--emoji)}
+.pgrid .t{font:700 13px/1.2 var(--font);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pinw{max-width:340px;margin:0 auto;text-align:center}
+.dots{display:flex;gap:16px;justify-content:center;margin:10px 0 18px}
+.dots i{width:20px;height:20px;border-radius:50%;border:3px solid var(--ink)}
+.dots i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{min-height:66px;border-radius:16px;border:2px solid var(--line);background:var(--card);font:700 26px var(--font);cursor:pointer}
+.pad button.fn{font-size:17px}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.pic{width:52px;height:52px;border-radius:14px;border:3px solid var(--c);display:grid;place-items:center;font:26px/1 var(--emoji);background:var(--card);cursor:pointer}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid var(--paper);box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+.plan{background:var(--chip);border-radius:14px;padding:12px 16px;margin-top:4px;font:500 15px/1.55 var(--font)}
+.plan ul{margin:6px 0 0;padding-left:20px}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font:500 15px/1.4 var(--font)}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-weight:700;color:var(--muted)}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.loading{grid-column:1/-1;grid-row:1/-1;display:grid;place-items:center;color:var(--muted);font:700 18px var(--font)}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);font:700 16px/1.4 var(--font);padding:12px 18px;border-radius:14px;z-index:90;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(92vw,560px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (orientation:portrait){#main{flex-direction:column}#yesno{flex:0 0 clamp(76px,13vh,150px);grid-template-rows:none;grid-template-columns:1fr 1fr}}
+@media (max-width:600px){#top{flex-wrap:wrap}#strip{flex-basis:100%;min-height:64px}#sentCtl{flex:1}.ctl{flex:1;min-width:0;min-height:54px;padding:4px;font-size:14px}.ctl span{white-space:nowrap}.ctl.say{min-width:0}.ctl.sm{min-width:44px}#bar2{gap:6px}#modalRoot{padding:0;align-items:stretch}.modal{border-radius:0;width:100%;height:100%}.mbody{padding:14px 16px}.mhead{padding-left:16px}.mfoot{padding:10px 16px}.mtabs{padding:10px 16px 0}.ce{grid-template-columns:minmax(0,1fr)}.ce-prev{position:static}.ce-prev .card{width:150px;height:150px}}
+#app{padding-top:env(safe-area-inset-top,0px)}
+@media (max-width:600px){#hint.two{flex-wrap:wrap;padding:10px 12px}#hint.two p{flex:1 1 100%}#hint.two .btn{flex:1}}
+.steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:start;font:700 18px/1.5 var(--font)}
+.steps li::before{content:counter(s);width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accentInk);display:grid;place-items:center;font:900 19px/1 var(--font)}
+.steps small{display:block;font:500 15px/1.5 var(--font);color:var(--muted)}
+.steps svg{width:24px;height:24px;vertical-align:-5px;margin:0 3px}
+.lead{margin:0;font:500 17px/1.65 var(--font)}
+@media (prefers-reduced-motion:reduce){.hit,.shake{animation:none}#scanBox,.card,#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="editbar" role="toolbar" aria-label="編輯工具">
+    <span class="eb-t">編輯版面</span>
+    <button type="button" class="btn" data-ed="add">＋ 新增卡片</button>
+    <button type="button" class="btn" data-ed="pages">頁面</button>
+    <button type="button" class="btn" data-ed="assess">評估帶入</button>
+    <button type="button" class="btn" data-ed="settings">設定</button>
+    <button type="button" class="btn" data-ed="undo" id="undoBtn">復原</button>
+    <button type="button" class="btn primary" data-ed="done">完成</button>
+    <p class="eb-sub">點卡片可以修改，點「＋」新增。改錯了按「復原」。</p>
+  </div>
+  <div id="top">
+    <div id="strip" aria-live="polite"></div>
+    <div id="sentCtl">
+      <button type="button" class="ctl say" data-act="speak" aria-label="說出來"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.2 5.8a9 9 0 0 1 0 12.4"/></svg><span>說出來</span></button>
+      <button type="button" class="ctl" data-act="back" aria-label="刪一個"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg><span>刪一個</span></button>
+      <button type="button" class="ctl" data-act="clear" aria-label="清除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg><span>清除</span></button>
+    </div>
+    <div id="util">
+      <button type="button" class="util" id="fsBtn" aria-label="全螢幕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" class="util" id="lockBtn" aria-label="家長與治療師：編輯"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+    </div>
+  </div>
+  <div id="hint" hidden><p>這是範例版面。按右上角的鎖、輸入 1234，就能改圖卡、拍照錄音，或用「評估帶入」產生個人版面。我們只匿名計算使用次數，不會傳照片、錄音和說了什麼。</p><button type="button" class="btn primary" id="hintHow" hidden>怎麼加</button><button type="button" class="btn" id="hintOff">知道了</button></div>
+  <div id="bar2"><div id="tabs" role="tablist" aria-label="分類"></div><div id="nav"></div><span id="modePill" hidden></span></div>
+  <div id="main">
+    <div id="grid"><div class="loading">載入中…</div></div>
+    <div id="yesno" hidden></div>
+  </div>
+</div>
+<div id="scanBox" hidden><span></span></div>
+<div id="modalRoot"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const SAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+
+/* ---------- 在哪裡打開的：決定資料留不留得住 ---------- */
+// 蘋果：在瀏覽器裡做的，超過七天沒用會被清掉；主畫面那一個不會，但兩邊是分開存的。LINE、FB、IG 裡面打開的也是另外存。
+const UA = navigator.userAgent;
+const IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ANDROID = /Android/.test(UA);
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const INAPP = /\bLine\//i.test(UA) ? 'line' : /FBAN|FBAV|Instagram/i.test(UA) ? 'fb' : '';
+const NOT_KEPT = !STANDALONE && (!!INAPP || IOS);
+if (/[?&]openExternalBrowser=/.test(location.search) && !INAPP) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- 內建詞彙：文字 | 圖示 | 注音 ---------- */
+const VOCAB = `要|👍|ㄧㄠˋ
+不要|🙅|ㄅㄨˋ ㄧㄠˋ
+還要|➕|ㄏㄞˊ ㄧㄠˋ
+好了|✅|ㄏㄠˇ ˙ㄌㄜ
+幫我|🤲|ㄅㄤ ㄨㄛˇ
+停|✋|ㄊㄧㄥˊ
+等一下|⏳|ㄉㄥˇ ㄧ ㄒㄧㄚˋ
+喜歡|❤️|ㄒㄧˇ ㄏㄨㄢ
+不喜歡|💔|ㄅㄨˋ ㄒㄧˇ ㄏㄨㄢ
+對|⭕|ㄉㄨㄟˋ
+不對|❌|ㄅㄨˋ ㄉㄨㄟˋ
+我不知道|🤷|ㄨㄛˇ ㄅㄨˋ ㄓ ㄉㄠˋ
+再一次|🔁|ㄗㄞˋ ㄧ ㄘˋ
+我|🧑|ㄨㄛˇ
+你|👉|ㄋㄧˇ
+看|👁️|ㄎㄢˋ
+這個|👇|ㄓㄜˋ ˙ㄍㄜ
+好|🆗|ㄏㄠˇ
+請過來|🙋|ㄑㄧㄥˇ ㄍㄨㄛˋ ㄌㄞˊ
+喝水|💧|ㄏㄜ ㄕㄨㄟˇ
+吃|🍽️|ㄔ
+上廁所|🚽|ㄕㄤˋ ㄘㄜˋ ㄙㄨㄛˇ
+痛|😣|ㄊㄨㄥˋ
+不舒服|🤢|ㄅㄨˋ ㄕㄨ ˙ㄈㄨ
+熱|🥵|ㄖㄜˋ
+冷|🥶|ㄌㄥˇ
+想睡|😴|ㄒㄧㄤˇ ㄕㄨㄟˋ
+累了|😫|ㄌㄟˋ ˙ㄌㄜ
+洗澡|🛁|ㄒㄧˇ ㄗㄠˇ
+翻身|🔄|ㄈㄢ ㄕㄣ
+換姿勢|🪑|ㄏㄨㄢˋ ㄗ ㄕˋ
+休息|🛋️|ㄒㄧㄡ ˙ㄒㄧ
+飯|🍚|ㄈㄢˋ
+麵|🍜|ㄇㄧㄢˋ
+麵包|🍞|ㄇㄧㄢˋ ㄅㄠ
+粥|🥣|ㄓㄡ
+水|🚰|ㄕㄨㄟˇ
+牛奶|🥛|ㄋㄧㄡˊ ㄋㄞˇ
+果汁|🧃|ㄍㄨㄛˇ ㄓ
+茶|🍵|ㄔㄚˊ
+水果|🍎|ㄕㄨㄟˇ ㄍㄨㄛˇ
+香蕉|🍌|ㄒㄧㄤ ㄐㄧㄠ
+餅乾|🍪|ㄅㄧㄥˇ ㄍㄢ
+點心|🍰|ㄉㄧㄢˇ ㄒㄧㄣ
+雞蛋|🥚|ㄐㄧ ㄉㄢˋ
+水餃|🥟|ㄕㄨㄟˇ ㄐㄧㄠˇ
+冰淇淋|🍦|ㄅㄧㄥ ㄑㄧˊ ㄌㄧㄣˊ
+布丁|🍮|ㄅㄨˋ ㄉㄧㄥ
+開心|😄|ㄎㄞ ㄒㄧㄣ
+難過|😢|ㄋㄢˊ ㄍㄨㄛˋ
+生氣|😠|ㄕㄥ ㄑㄧˋ
+害怕|😨|ㄏㄞˋ ㄆㄚˋ
+無聊|😐|ㄨˊ ㄌㄧㄠˊ
+好玩|😆|ㄏㄠˇ ㄨㄢˊ
+緊張|😬|ㄐㄧㄣˇ ㄓㄤ
+好棒|👏|ㄏㄠˇ ㄅㄤˋ
+爸爸|👨|ㄅㄚˋ ˙ㄅㄚ
+媽媽|👩|ㄇㄚ ˙ㄇㄚ
+阿公|👴|ㄚ ㄍㄨㄥ
+阿嬤|👵|ㄚ ㄇㄚˊ
+哥哥|👦|ㄍㄜ ˙ㄍㄜ
+姊姊|👧|ㄐㄧㄝˇ ˙ㄐㄧㄝ
+弟弟|🧒|ㄉㄧˋ ˙ㄉㄧ
+妹妹|👶|ㄇㄟˋ ˙ㄇㄟ
+朋友|👫|ㄆㄥˊ ˙ㄧㄡ
+老師|👩‍🏫|ㄌㄠˇ ㄕ
+醫生|👨‍⚕️|ㄧ ㄕㄥ
+抱抱|🤗|ㄅㄠˋ ㄅㄠˋ
+陪我|🤝|ㄆㄟˊ ㄨㄛˇ
+我愛你|🥰|ㄨㄛˇ ㄞˋ ㄋㄧˇ
+你好|😊|ㄋㄧˇ ㄏㄠˇ
+早安|🌅|ㄗㄠˇ ㄢ
+晚安|🌙|ㄨㄢˇ ㄢ
+謝謝|🙏|ㄒㄧㄝˋ ˙ㄒㄧㄝ
+對不起|🙇|ㄉㄨㄟˋ ˙ㄅㄨ ㄑㄧˇ
+沒關係|👌|ㄇㄟˊ ㄍㄨㄢ ˙ㄒㄧ
+再見|👋|ㄗㄞˋ ㄐㄧㄢˋ
+你看|👀|ㄋㄧˇ ㄎㄢˋ
+我今天|📅|ㄨㄛˇ ㄐㄧㄣ ㄊㄧㄢ
+好厲害|🤩|ㄏㄠˇ ㄌㄧˋ ㄏㄞˋ
+為什麼|❓|ㄨㄟˋ ㄕㄣˊ ˙ㄇㄜ
+我去了|🗺️|ㄨㄛˇ ㄑㄩˋ ˙ㄌㄜ
+我吃了|😋|ㄨㄛˇ ㄔ ˙ㄌㄜ
+看電視|📺|ㄎㄢˋ ㄉㄧㄢˋ ㄕˋ
+聽音樂|🎵|ㄊㄧㄥ ㄧㄣ ㄩㄝˋ
+玩玩具|🧸|ㄨㄢˊ ㄨㄢˊ ㄐㄩˋ
+看書|📖|ㄎㄢˋ ㄕㄨ
+畫畫|🎨|ㄏㄨㄚˋ ㄏㄨㄚˋ
+手機|📱|ㄕㄡˇ ㄐㄧ
+睡覺|🛏️|ㄕㄨㄟˋ ㄐㄧㄠˋ
+刷牙|🦷|ㄕㄨㄚ ㄧㄚˊ
+唱歌|🎤|ㄔㄤˋ ㄍㄜ
+出去|🚪|ㄔㄨ ㄑㄩˋ
+散步|🚶|ㄙㄢˋ ㄅㄨˋ
+公園|🌳|ㄍㄨㄥ ㄩㄢˊ
+坐車|🚗|ㄗㄨㄛˋ ㄔㄜ
+便利商店|🏪|ㄅㄧㄢˋ ㄌㄧˋ ㄕㄤ ㄉㄧㄢˋ
+買東西|🛍️|ㄇㄞˇ ㄉㄨㄥ ˙ㄒㄧ
+回家|🏠|ㄏㄨㄟˊ ㄐㄧㄚ
+同學|🎒|ㄊㄨㄥˊ ㄒㄩㄝˊ
+上課|📚|ㄕㄤˋ ㄎㄜˋ
+下課|🔔|ㄒㄧㄚˋ ㄎㄜˋ
+寫字|✏️|ㄒㄧㄝˇ ㄗˋ
+午餐|🍱|ㄨˇ ㄘㄢ
+舉手|🙌|ㄐㄩˇ ㄕㄡˇ
+我不會|🤔|ㄨㄛˇ ㄅㄨˋ ㄏㄨㄟˋ
+我做完了|🏁|ㄨㄛˇ ㄗㄨㄛˋ ㄨㄢˊ ˙ㄌㄜ
+護理師|👩‍⚕️|ㄏㄨˋ ㄌㄧˇ ㄕ
+這裡痛|📍|ㄓㄜˋ ㄌㄧˇ ㄊㄨㄥˋ
+頭痛|🤕|ㄊㄡˊ ㄊㄨㄥˋ
+肚子痛|😖|ㄉㄨˋ ˙ㄗ ㄊㄨㄥˋ
+想吐|🤮|ㄒㄧㄤˇ ㄊㄨˋ
+很癢|🦟|ㄏㄣˇ ㄧㄤˇ
+喘|😮|ㄔㄨㄢˇ
+抽痰|💨|ㄔㄡ ㄊㄢˊ
+打針|💉|ㄉㄚˇ ㄓㄣ
+吃藥|💊|ㄔ ㄧㄠˋ
+好一點|🙂|ㄏㄠˇ ㄧ ㄉㄧㄢˇ`;
+const W = {};
+VOCAB.trim().split('\n').forEach(l => { const [t, e, z] = l.split('|'); W[t.trim()] = {e: e.trim(), z: (z || '').trim()}; });
+const EXTRA = '狗🐶 貓🐱 魚🐟 鳥🐦 兔子🐰 熊🐻 恐龍🦖 車子🚗 公車🚌 捷運🚇 火車🚆 飛機✈️ 腳踏車🚲 機車🛵 救護車🚑 足球⚽ 籃球🏀 氣球🎈 禮物🎁 生日🎂 太陽☀️ 下雨🌧️ 雨傘☂️ 星星⭐ 月亮🌙 花🌸 樹🌳 海🌊 山⛰️ 衣服👕 褲子👖 鞋子👟 帽子🧢 襪子🧦 眼鏡👓 書包🎒 電話☎️ 電腦💻 平板📱 電燈💡 錢💰 時鐘⏰ 鑰匙🔑 門🚪 床🛏️ 椅子🪑 輪椅♿ 藥💊 溫度計🌡️ 牙齒🦷 耳朵👂 眼睛👁️ 鼻子👃 嘴巴👄 手✋ 腳🦶 音樂🎵 電影🎬 遊戲🎮 拼圖🧩 積木🧱 蘋果🍎 橘子🍊 西瓜🍉 葡萄🍇 草莓🍓 鳳梨🍍 玉米🌽 番茄🍅 紅蘿蔔🥕 青菜🥬 雞腿🍗 肉🥩 蝦子🦐 便當🍱 漢堡🍔 薯條🍟 披薩🍕 熱狗🌭 三明治🥪 壽司🍣 糖果🍬 巧克力🍫 咖啡☕ 冰塊🧊 問號❓ 愛心❤️ 讚👍 加油💪 哭😭 大笑😂 生病🤒 口罩😷 醫院🏥 學校🏫 家🏠 商店🏪 游泳🏊 跑步🏃 走路🚶 洗手🧼 衛生紙🧻 尿布🧷 電風扇🌀 冷氣❄️ 收音機📻 照片🖼️ 相機📷 信✉️ 早上🌄 晚上🌃 明天🗓️ 蚊子🦟 人🙂 地方📍';
+const LABEL2E = {};
+const PICK = (() => {
+  const map = new Map();
+  const add = (label, e) => { if (!LABEL2E[label]) LABEL2E[label] = e; if (!map.has(e)) map.set(e, []); if (!map.get(e).includes(label)) map.get(e).push(label); };
+  Object.entries(W).forEach(([t, v]) => add(t, v.e));
+  EXTRA.split(' ').forEach(x => { const m = x.match(/^([㐀-鿿]+)(.+)$/); if (m) add(m[1], m[2]); });
+  return Array.from(map.entries());
+})();
+
+/* ---------- 頁面範本 ---------- */
+const PAGE_DEFS = {
+  core:   {name: '常用',   icon: '⭐', color: '#E8B500', words: '要 不要 還要 好了 幫我 停 等一下 喜歡 不喜歡 對 不對 我不知道 再一次 我 你 看 這個 好'},
+  needs:  {name: '需要',   icon: '🙋', color: '#EA7A1A', words: '喝水 吃 上廁所 痛 不舒服 熱 冷 想睡 累了 洗澡 翻身 換姿勢 休息'},
+  food:   {name: '吃喝',   icon: '🍚', color: '#2F9E44', words: '飯 麵 麵包 粥 水 牛奶 果汁 茶 水果 香蕉 餅乾 點心 雞蛋 水餃 冰淇淋 布丁'},
+  feel:   {name: '感覺',   icon: '😊', color: '#8A5CD6', words: '開心 難過 生氣 害怕 無聊 好玩 緊張 好棒'},
+  people: {name: '人',     icon: '👪', color: '#2F78D6', words: '爸爸 媽媽 阿公 阿嬤 哥哥 姊姊 弟弟 妹妹 朋友 老師 醫生 抱抱 陪我 我愛你'},
+  social: {name: '打招呼', icon: '👋', color: '#1C9FD0', words: '你好 早安 晚安 謝謝 對不起 沒關係 再見 我愛你'},
+  share:  {name: '聊天',   icon: '💬', color: '#A8662E', words: '你看 我今天 好玩 好厲害 為什麼 我去了 我吃了'},
+  home:   {name: '家裡',   icon: '🏠', color: '#D9468C', words: '看電視 聽音樂 玩玩具 看書 畫畫 手機 睡覺 刷牙 唱歌'},
+  out:    {name: '外出',   icon: '🚗', color: '#13998F', words: '出去 散步 公園 坐車 便利商店 買東西 回家'},
+  school: {name: '學校',   icon: '🏫', color: '#4F5FD0', words: '老師 同學 上課 下課 寫字 畫畫 午餐 舉手 我不會 我做完了'},
+  med:    {name: '看醫生', icon: '🏥', color: '#D13F3F', words: '醫生 護理師 這裡痛 頭痛 肚子痛 想吐 很癢 喘 抽痰 打針 吃藥 好一點'}
+};
+const PAGE_ORDER = ['core', 'needs', 'food', 'feel', 'people', 'social', 'share', 'home', 'out', 'school', 'med'];
+const PHOTO_KINDS = new Set(['people', 'food', 'out', 'home', 'school']);
+const DEFAULT_FAMILY = new Set(['爸爸', '媽媽', '阿公', '阿嬤', '哥哥', '姊姊', '弟弟', '妹妹']);
+const KIND_EMOJI = {people: '🙂', food: '🍽️', out: '📍'};
+const GRID = {1: [1, 1], 2: [1, 2], 4: [2, 2], 8: [2, 4], 16: [4, 4], 32: [4, 8]};
+const SINGLE_PRIORITY = '喝水 吃 上廁所 幫我 痛 不舒服 想睡 還要 好了 出去 看電視 聽音樂 抱抱 玩玩具 洗澡 熱 冷 累了 開心 難過 我愛你 謝謝 再一次 停 等一下 看書 畫畫 公園 回家 你好 再見 喜歡'.split(' ');
+
+const DEFAULT_SETTINGS = {
+  rows: 2, cols: 4, gap: 'm', showSymbol: true, showLabel: true, showZhuyin: false, fontSize: 'm', theme: 'auto',
+  sentenceBar: true, speakOnSelect: true, yesNo: false, yesNoWords: '要/不要', singlePage: false,
+  access: 'touch', touchHold: 0, touchDebounce: 400,
+  dwellMs: 1200, dwellCooldown: 800, dwellConfirm: 'dwell',
+  scanSwitches: 1, scanPattern: 'linear', scanSpeed: 1500, scanLoops: 3, cueBeep: false, cueVoice: false, scanDebounce: 250, touchAsSwitch: false,
+  sw1: [{t: 'k', c: 'Space'}, {t: 'm', b: 0}], sw2: [{t: 'k', c: 'Enter'}, {t: 'm', b: 2}],
+  voiceURI: '', rate: 0.9, useRecorded: true, pin: '1234'
+};
+const CARRY = ['pin', 'voiceURI', 'rate', 'theme', 'sw1', 'sw2', 'useRecorded', 'fontSize', 'scanDebounce'];
+const DEFAULT_ANS = {name: '', settings: ['home', 'out'], purposes: ['needs', 'close', 'social'], comp: 'ok', nonverbal: ['point'], symbols: ['picture', 'text'], vocab: 8, combine: 'multi', body: 'hand', tech: 'direct', cues: ['visual'], switches: 1, accuracy: 'fair', family: '', foods: '', places: ''};
+
+/* ---------- 評估題目（對應格式編號 12） ---------- */
+const AQ = [
+  {k: 'name', type: 'text', label: '個案稱呼', ref: '只存在這台裝置', ph: '例：小安'},
+  {k: 'settings', type: 'multi', label: '使用場合與環境', ref: '二-1、二-3', opts: [['home', '居家'], ['school', '就學'], ['med', '醫療'], ['out', '社區外出']]},
+  {k: 'purposes', type: 'multi', label: '溝通目的', ref: '二-2', opts: [['needs', '表達需求'], ['share', '分享訊息'], ['close', '社會親密'], ['social', '社交禮儀']]},
+  {k: 'comp', type: 'one', label: '理解', ref: '三-2(1)', opts: [['ok', '大致能理解'], ['prompt', '需要提示']], note: '需要提示的，會只用一頁，不切換分類。'},
+  {k: 'nonverbal', type: 'multi', label: '非口語表達', ref: '三-2(3)', opts: [['nod', '會點頭搖頭'], ['gaze', '會用眼睛注視'], ['point', '會用手指指']]},
+  {k: 'symbols', type: 'multi', label: '看得懂的符號', ref: '三-2(4)B、五-1', opts: [['photo', '彩色照片'], ['picture', '圖片'], ['text', '文字'], ['zhuyin', '注音']]},
+  {k: 'vocab', type: 'one', num: true, label: '一次可處理的語彙量', ref: '三-2(4)D', opts: [[1, '1'], [2, '2'], [4, '4'], [8, '8'], [16, '16'], [32, '32 以上']]},
+  {k: 'combine', type: 'one', label: '符號組合表達', ref: '三-2(5)', opts: [['single', '只用單一符號'], ['multi', '能組兩個以上']]},
+  {k: 'body', type: 'one', label: '最佳操作部位', ref: '三-3(1)', opts: [['hand', '手指或手掌'], ['head', '頭'], ['eye', '眼睛'], ['foot', '腳'], ['other', '嘴巴或其他']]},
+  {k: 'tech', type: 'one', label: '溝通技術', ref: '三-3(5)', opts: [['direct', '直接選擇'], ['scan', '掃描選擇']]},
+  {k: 'cues', type: 'multi', label: '掃描提示', ref: '三-3(5)', opts: [['visual', '視覺（亮框）'], ['beep', '聲音（嗶聲）'], ['voice', '語音（念出）']], show: a => a.tech === 'scan' || a.body === 'foot' || a.body === 'other'},
+  {k: 'switches', type: 'one', num: true, label: '特殊開關數量', ref: '五-2', opts: [[1, '1 個'], [2, '2 個']], show: a => a.tech === 'scan' || a.body === 'foot' || a.body === 'other'},
+  {k: 'accuracy', type: 'one', label: '點選準確度', ref: '附件一', opts: [['good', '好'], ['fair', '普通'], ['poor', '差']]},
+  {k: 'family', type: 'text', label: '家人稱呼', ref: '補問', ph: '例：媽媽、阿嬤、哥哥'},
+  {k: 'foods', type: 'text', label: '喜歡的食物', ref: '補問', ph: '例：布丁、蘋果'},
+  {k: 'places', type: 'text', label: '常去的地方', ref: '補問', ph: '例：公園、阿嬤家'}
+];
+
+/* ---------- 儲存（這台裝置的 IndexedDB） ---------- */
+const Store = {
+  db: null, ok: false, mem: new Map(), media: new Map(), warned: false,
+  async open() {
+    try {
+      if (!window.indexedDB) throw new Error('no idb');
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('aac-board', 1);
+        r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media'); };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+        r.onblocked = () => rej(new Error('blocked'));
+        setTimeout(() => rej(new Error('timeout')), 5000);
+      });
+      this.ok = true;
+    } catch (e) { this.ok = false; }
+    return this.ok;
+  },
+  run(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(store, mode); const req = fn(t.objectStore(store));
+      t.oncomplete = () => res(req ? req.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  warn() { if (!this.warned) { this.warned = true; toast('這台裝置的空間可能不夠，資料沒有存好，請下載備份', 4500); } },
+  async get(k) { if (!this.ok) return this.mem.get(k); try { return await this.run('kv', 'readonly', s => s.get(k)); } catch (e) { return this.mem.get(k); } },
+  async set(k, v) { this.mem.set(k, v); if (!this.ok) return; try { await this.run('kv', 'readwrite', s => s.put(v, k)); } catch (e) { this.warn(); } },
+  async putMedia(id, blob) { this.media.set(id, blob); if (!this.ok) return; try { await this.run('media', 'readwrite', s => s.put(blob, id)); } catch (e) { this.warn(); } },
+  async getMedia(id) { if (this.media.has(id)) return this.media.get(id); if (!this.ok) return null; try { const b = await this.run('media', 'readonly', s => s.get(id)); if (b) this.media.set(id, b); return b || null; } catch (e) { return null; } },
+  async delMedia(id) { this.media.delete(id); if (!this.ok) return; try { await this.run('media', 'readwrite', s => s.delete(id)); } catch (e) {} },
+  async mediaKeys() { if (!this.ok) return Array.from(this.media.keys()); try { return await this.run('media', 'readonly', s => s.getAllKeys()); } catch (e) { return []; } },
+  async clearAll() { this.mem.clear(); this.media.clear(); if (!this.ok) return; try { await this.run('kv', 'readwrite', s => s.clear()); await this.run('media', 'readwrite', s => s.clear()); } catch (e) {} }
+};
+
+/* ---------- 下載備份（平台的 downloads 能力） ---------- */
+let DL = null, DLready = null;
+const standalone = () => !(window.claude && window.claude.use);
+function initDL() {
+  try { if (DL || standalone()) return; const p = window.claude.use('downloads'); if (p && p.then) p.then(ns => { DL = ns; DLready = !!ns; }, () => { DLready = false; }); else DLready = false; } catch (e) { DLready = false; }
+}
+initDL();
+function saveFileDirect(blob, name) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+
+/* ---------- 狀態 ---------- */
+let board = null, baseline = null, usage = {days: {}};
+let curPage = 0, curScreen = 0, editing = false, sentence = [];
+const hist = [];
+const S = () => board.settings;
+let saveT = 0;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => Store.set('board', board), 250); };
+let toastT = 0;
+function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2400); }
+
+/* ---------- 依評估產生版面 ---------- */
+const splitWords = s => String(s || '').split(/[、,，;；\/\s]+/).map(x => x.trim()).filter(Boolean).slice(0, 24);
+const kindOf = w => PAGE_ORDER.find(k => PAGE_DEFS[k].words.split(' ').includes(w)) || 'core';
+function buildBoard(a, prev) {
+  const s = Object.assign(clone(DEFAULT_SETTINGS), {});
+  if (prev) CARRY.forEach(k => { if (prev[k] !== undefined) s[k] = clone(prev[k]); });
+  const N = GRID[a.vocab] ? +a.vocab : 8; [s.rows, s.cols] = GRID[N];
+  const cues = a.cues || [];
+  if (a.tech === 'scan' || a.body === 'foot' || a.body === 'other') {
+    s.access = 'scan'; s.scanSwitches = +a.switches === 2 ? 2 : 1; s.scanPattern = N >= 16 ? 'rowcol' : 'linear'; s.cueBeep = cues.includes('beep'); s.cueVoice = cues.includes('voice'); s.scanSpeed = 1500;
+  } else if (a.body === 'eye' || a.body === 'head') {
+    s.access = 'dwell'; s.dwellMs = a.body === 'eye' ? 1200 : 1500; s.dwellConfirm = 'dwell';
+  } else s.access = 'touch';
+  s.gap = ({good: 's', fair: 'm', poor: 'l'})[a.accuracy] || 'm';
+  s.touchHold = a.accuracy === 'poor' ? 300 : 0;
+  s.touchDebounce = a.accuracy === 'poor' ? 700 : a.accuracy === 'good' ? 250 : 400;
+  if (s.access === 'dwell' && a.accuracy === 'poor') s.dwellMs += 300;
+  const sy = a.symbols || [];
+  const pics = sy.includes('photo') || sy.includes('picture');
+  s.showSymbol = pics || !sy.length; s.showLabel = true; s.showZhuyin = sy.includes('zhuyin');
+  s.sentenceBar = a.combine === 'multi'; s.speakOnSelect = true;
+  s.yesNo = (a.nonverbal || []).includes('nod');
+  s.singlePage = a.comp === 'prompt' || N <= 4;
+  const needPhoto = sy.includes('photo');
+  const fam = splitWords(a.family), foods = splitWords(a.foods), places = splitWords(a.places);
+  const b = {v: 1, name: a.name ? a.name + '的溝通板' : '溝通板', sample: false, pages: [], cards: {}, settings: s, assessment: Object.assign(clone(a), {date: today()})};
+  const mk = (label, kind) => {
+    const d = W[label] || {}; const id = uid('c');
+    b.cards[id] = {id, label, speak: '', z: d.z || '', e: d.e || LABEL2E[label] || KIND_EMOJI[kind] || '💬', photo: null, audio: null, needPhoto: needPhoto && PHOTO_KINDS.has(kind)};
+    return id;
+  };
+  if (s.singlePage) {
+    const n = s.rows * s.cols; let list;
+    if (n === 1) list = [['請過來', 'core']];
+    else {
+      list = [];
+      if (!s.yesNo) list.push(['要', 'core'], ['不要', 'core']);
+      SINGLE_PRIORITY.slice(0, 3).forEach(w => list.push([w, kindOf(w)]));
+      foods.forEach(w => list.push([w, 'food'])); fam.forEach(w => list.push([w, 'people'])); places.forEach(w => list.push([w, 'out']));
+      SINGLE_PRIORITY.slice(3).forEach(w => list.push([w, kindOf(w)]));
+      const seen = new Set(); list = list.filter(([w]) => !seen.has(w) && seen.add(w)).slice(0, n);
+    }
+    b.pages.push({id: uid('p'), key: 'main', name: '我想說', icon: '⭐', color: PAGE_DEFS.needs.color, cards: list.map(([w, k]) => mk(w, k))});
+    return b;
+  }
+  const P = a.purposes || [], SET = a.settings || [], keys = new Set(['core']);
+  if (P.includes('needs') || !P.length) { keys.add('needs'); keys.add('food'); }
+  if (P.includes('share')) { keys.add('feel'); keys.add('share'); }
+  if (P.includes('close') || fam.length) keys.add('people');
+  if (P.includes('social')) keys.add('social');
+  if (SET.includes('home')) keys.add('home');
+  if (SET.includes('out') || places.length) keys.add('out');
+  if (SET.includes('school')) keys.add('school');
+  if (SET.includes('med')) keys.add('med');
+  if (foods.length) keys.add('food');
+  PAGE_ORDER.filter(k => keys.has(k)).forEach(k => {
+    const pd = PAGE_DEFS[k]; let words = pd.words.split(' '); let personal = [];
+    if (k === 'people') { personal = fam; if (fam.length) words = words.filter(w => !DEFAULT_FAMILY.has(w)); }
+    if (k === 'food') personal = foods;
+    if (k === 'out') personal = places;
+    if (k === 'core' && s.yesNo) words = words.filter(w => w !== '要' && w !== '不要');
+    const all = [...personal.map(w => [w, k]), ...words.filter(w => !personal.includes(w)).map(w => [w, k])];
+    b.pages.push({id: uid('p'), key: k, name: pd.name, icon: pd.icon, color: pd.color, cards: all.map(([w, kind]) => mk(w, kind))});
+  });
+  return b;
+}
+function sampleBoard() { const b = buildBoard(DEFAULT_ANS, null); b.name = '範例溝通板'; b.sample = true; b.assessment = null; return b; }
+function migrate(b) {
+  b.settings = Object.assign(clone(DEFAULT_SETTINGS), b.settings || {});
+  b.cards = b.cards || {};
+  b.pages = (b.pages || []).filter(p => p && Array.isArray(p.cards));
+  if (!b.pages.length) return sampleBoard();
+  b.pages.forEach(p => { p.cards = p.cards.map(id => (id && b.cards[id]) ? id : null); });
+  return b;
+}
+
+/* ---------- 畫面 ---------- */
+const isPortrait = () => window.innerHeight > window.innerWidth * 1.05;
+function dims() { let r = S().rows, c = S().cols; if (isPortrait() && c > r) { const t = r; r = c; c = t; } return {r, c, n: r * c}; }
+const visiblePages = () => S().singlePage ? board.pages.slice(0, 1) : board.pages;
+function page() { const ps = visiblePages(); curPage = clamp(curPage, 0, ps.length - 1); return ps[curPage]; }
+function screensOf(p) { const len = p.cards.length + (editing ? 1 : 0); return Math.max(1, Math.ceil(len / dims().n)); }
+function inkOn(hex) { const n = parseInt(String(hex).slice(1), 16) || 0; const L = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; return L > 0.5 ? '#17203A' : '#FFFFFF'; }
+function labelHTML(k) {
+  const t = k.label || '';
+  if (!S().showZhuyin || !k.z) return esc(t);
+  const zs = k.z.trim().split(/\s+/), chars = Array.from(t);
+  if (zs.length !== chars.length) return esc(t) + '<small class="zy">' + esc(k.z) + '</small>';
+  return chars.map((ch, i) => '<ruby>' + esc(ch) + '<rt>' + esc(zs[i]) + '</rt></ruby>').join('');
+}
+function symHTML(k) { return k.photo ? '<img data-media="' + esc(k.photo) + '" alt="">' : '<span class="emo">' + esc(k.e || '💬') + '</span>'; }
+function cellHTML(id, idx) {
+  const k = id && board.cards[id];
+  if (!k) return editing ? '<button type="button" class="slot" data-slot="' + idx + '" aria-label="新增卡片">＋ 新增</button>' : '<div class="slot0" aria-hidden="true"></div>';
+  const s = S(); const showSym = s.showSymbol || !s.showLabel;
+  let badges = '';
+  if (editing) badges = (k.needPhoto && !k.photo ? '<i class="bdg">待拍照</i>' : '') + (k.audio ? '<i class="bdg rec">有錄音</i>' : '');
+  return '<button type="button" class="card' + (showSym ? '' : ' textonly') + '" data-act="card" data-id="' + esc(k.id) + '" data-idx="' + idx + '" aria-label="' + esc(k.label) + '">' +
+    (showSym ? '<span class="sym">' + symHTML(k) + '</span>' : '') + (s.showLabel || !showSym ? '<span class="lbl">' + labelHTML(k) + '</span>' : '') +
+    (badges ? '<span class="bdgs">' + badges + '</span>' : '') + '</button>';
+}
+const urlCache = new Map();
+async function mediaURL(id) {
+  if (!id) return null; if (urlCache.has(id)) return urlCache.get(id);
+  const b = await Store.getMedia(id); if (!b) return null;
+  const u = {url: URL.createObjectURL(b), type: b.type || ''}; urlCache.set(id, u); return u;
+}
+function hydrate(root) { $$('img[data-media]', root).forEach(img => { mediaURL(img.dataset.media).then(u => { if (u) img.src = u.url; }); }); }
+
+function applyLook() {
+  const s = S(), R = document.documentElement;
+  if (s.theme && s.theme !== 'auto') R.setAttribute('data-aac-theme', s.theme); else R.removeAttribute('data-aac-theme');
+  R.style.setProperty('--gap', ({s: '6px', m: '12px', l: '24px'})[s.gap] || '12px');
+  R.style.setProperty('--fs', ({s: 0.85, m: 1, l: 1.2})[s.fontSize] || 1);
+}
+function renderStrip() {
+  const s = S(), strip = $('#strip');
+  $('#sentCtl').hidden = !s.sentenceBar;
+  if (!s.sentenceBar) { strip.innerHTML = '<span class="title">' + esc(board.name || '溝通板') + '</span>'; return; }
+  if (!sentence.length) { strip.innerHTML = '<span class="empty">點圖卡，句子會出現在這裡</span>'; return; }
+  strip.innerHTML = sentence.map(k => '<span class="chip">' + (k.photo ? '<img data-media="' + esc(k.photo) + '" alt="">' : '<span class="e">' + esc(k.e || '💬') + '</span>') + '<span class="t">' + esc(k.label) + '</span></span>').join('');
+  hydrate(strip); strip.scrollLeft = strip.scrollWidth;
+}
+function modeText() {
+  if (editing) return ''; const s = S();
+  if (s.access === 'dwell') return s.dwellConfirm === 'switch' ? '看著＋按開關選' : '停留 ' + (s.dwellMs / 1000).toFixed(1) + ' 秒選取';
+  if (s.access === 'scan') return SC.on ? '掃描中' : '按開關開始掃描';
+  return '';
+}
+function renderBar2() {
+  const ps = visiblePages(), p = page(), scr = screensOf(p);
+  curScreen = clamp(curScreen, 0, scr - 1);
+  const showTabs = ps.length > 1;
+  $('#tabs').innerHTML = showTabs ? ps.map((pg, i) => '<button type="button" class="tab" role="tab" data-act="tab" data-page="' + i + '" aria-label="' + esc(pg.name) + '" aria-selected="' + (i === curPage) + '" style="--c:' + esc(pg.color) + ';--ci:' + inkOn(pg.color) + '"><span class="ti" aria-hidden="true">' + esc(pg.icon || '') + '</span>' + esc(pg.name) + '</button>').join('') : '';
+  $('#nav').innerHTML = scr > 1 ? '<button type="button" class="ctl sm" data-act="prev" aria-label="上一面">‹</button><b>' + (curScreen + 1) + '/' + scr + '</b><button type="button" class="ctl sm" data-act="next" aria-label="下一面">›</button>' : '';
+  const mt = modeText(); $('#modePill').textContent = mt; $('#modePill').hidden = !mt;
+  $('#bar2').hidden = !showTabs && scr <= 1 && !mt;
+  fixTabScroll();
+}
+function fixTabScroll() {
+  const tb = $('#tabs'), sel = $('#tabs [aria-selected="true"]'); if (!sel) return;
+  const l = sel.offsetLeft, r = l + sel.offsetWidth, vw = tb.clientWidth;
+  if (l < tb.scrollLeft) tb.scrollLeft = Math.max(0, l - 8);
+  else if (r > tb.scrollLeft + vw) tb.scrollLeft = Math.max(0, Math.min(l - 8, r - vw + 8));
+}
+function renderGrid() {
+  const g = $('#grid'), p = page(), {r, c, n} = dims();
+  g.style.setProperty('--rows', r); g.style.setProperty('--cols', c); g.style.setProperty('--c', p.color);
+  const start = curScreen * n; let html = '';
+  for (let i = 0; i < n; i++) html += cellHTML(p.cards[start + i], start + i);
+  g.innerHTML = html; hydrate(g);
+}
+function renderYesNo() {
+  const s = S(), box = $('#yesno'); box.hidden = !s.yesNo || editing;
+  if (box.hidden) { box.innerHTML = ''; return; }
+  const [y, n] = (s.yesNoWords || '要/不要').split('/');
+  box.innerHTML = '<button type="button" class="yn yes" data-act="yes" aria-label="' + esc(y) + '"><span class="s" aria-hidden="true">⭕</span><span class="l">' + esc(y) + '</span></button><button type="button" class="yn no" data-act="no" aria-label="' + esc(n) + '"><span class="s" aria-hidden="true">❌</span><span class="l">' + esc(n) + '</span></button>';
+}
+function layoutCells() {
+  const g = $('#grid'); if (!g || !board) return; const {r, c} = dims(); const rect = g.getBoundingClientRect();
+  const cs = getComputedStyle(g); const gx = parseFloat(cs.columnGap) || 0, gy = parseFloat(cs.rowGap) || 0;
+  const cw = (rect.width - gx * (c - 1)) / c, ch = (rect.height - gy * (r - 1)) / r;
+  g.style.setProperty('--cell', Math.max(36, Math.min(cw, ch)) + 'px');
+}
+function render() {
+  if (!board) return;
+  document.body.classList.toggle('editing', editing);
+  applyLook(); renderStrip(); renderBar2(); renderGrid(); renderYesNo();
+  $('#hint').hidden = !board.sample || !!board.hintOff || editing; $('#hintHow').hidden = !NOT_KEPT; $('#hint').classList.toggle('two', NOT_KEPT);
+  if (NOT_KEPT) $('#hint p').textContent = (INAPP ? '你是在別的 App 裡面打開的，在這裡做的圖卡，之後可能找不到。請改用瀏覽器打開。' : '請先加到主畫面，做好的圖卡才留得住。') + '我們只匿名計算使用次數，不會傳照片、錄音和說了什麼。';
+  layoutCells(); updUndo();
+  if (SC.on) { scanBuild(); if (SC.items.length) { clampScan(); scanShow(true); } else scanStop(); }
+}
+function flash(el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+
+/* ---------- 說話：家人錄音或電腦語音 ---------- */
+let voices = [];
+const loadVoices = () => { try { voices = window.speechSynthesis ? speechSynthesis.getVoices() || [] : []; } catch (e) { voices = []; } };
+if (window.speechSynthesis) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { speechSynthesis.onvoiceschanged = loadVoices; } }
+function pickVoice() { if (!voices.length) loadVoices(); const s = S(); return voices.find(v => v.voiceURI === s.voiceURI) || voices.find(v => /zh[-_]TW/i.test(v.lang)) || voices.find(v => /zh[-_](Hant|HK)/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang)) || null; }
+const Speech = {token: 0, busy: false, el: null};
+function stopSound() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} if (Speech.el) { try { Speech.el.pause(); } catch (e) {} if (Speech.el.tagName === 'VIDEO') Speech.el.remove(); Speech.el = null; } }
+function ttsSay(text, my, opt) {
+  return new Promise(res => {
+    if (!window.speechSynthesis || !text || my !== Speech.token) return res();
+    try {
+      const u = new SpeechSynthesisUtterance(text); const v = pickVoice();
+      if (v) u.voice = v; u.lang = v ? v.lang : 'zh-TW'; u.rate = (opt && opt.rate) || S().rate; u.volume = (opt && opt.volume) || 1;
+      let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
+      u.onend = fin; u.onerror = fin;
+      const t = setTimeout(fin, 1500 + Array.from(text).length * 420 / (u.rate || 1));
+      speechSynthesis.speak(u);
+    } catch (e) { res(); }
+  });
+}
+async function playMedia(id, my) {
+  const u = await mediaURL(id); if (!u || my !== Speech.token) return false;
+  const isVideo = /^video\//.test(u.type);
+  const el = isVideo ? document.createElement('video') : new Audio();
+  if (isVideo) { el.setAttribute('playsinline', ''); el.playsInline = true; el.hidden = true; document.body.appendChild(el); }
+  el.src = u.url; Speech.el = el;
+  return new Promise(res => {
+    let done = false; const fin = ok => { if (done) return; done = true; clearTimeout(t); if (isVideo) el.remove(); if (Speech.el === el) Speech.el = null; res(ok); };
+    el.onended = () => fin(true); el.onerror = () => fin(false);
+    const t = setTimeout(() => fin(true), 15000);
+    const p = el.play(); if (p && p.catch) p.catch(() => fin(false));
+  });
+}
+async function speakSeq(items) {
+  const my = ++Speech.token; stopSound(); Speech.busy = true;
+  try {
+    for (const it of items) {
+      if (my !== Speech.token) return;
+      let ok = false;
+      if (it.audio && S().useRecorded) ok = await playMedia(it.audio, my);
+      if (!ok) await ttsSay(it.text, my);
+    }
+  } finally { if (my === Speech.token) Speech.busy = false; }
+}
+const itemOf = k => ({text: k.speak || k.label, audio: k.audio});
+let AC = null;
+function getAC() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) { try { AC = new C(); } catch (e) {} } } return AC; }
+function unlockAudio() { const ac = getAC(); if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} } }
+function beep() {
+  const ac = getAC(); if (!ac) return; unlockAudio();
+  try { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.15); } catch (e) {}
+}
+function speakCue(text) {
+  if (Speech.busy || !window.speechSynthesis || !text) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); if (v) u.voice = v; u.lang = v ? v.lang : 'zh-TW'; u.rate = Math.min(1.5, S().rate * 1.15); u.volume = 0.85; speechSynthesis.speak(u); } catch (e) {}
+}
+let wakeLock = null;
+function wake() { if (wakeLock || !navigator.wakeLock) return; try { navigator.wakeLock.request('screen').then(l => { wakeLock = l; l.addEventListener('release', () => { wakeLock = null; }); }, () => {}); } catch (e) {} }
+
+/* ---------- 匿名使用次數（共用程式：usage-count/count.js，改這裡要一起改每個工具裡的那一份） ----------
+   只送：工具名稱、日期、打開幾次、哪些功能各用幾次，和這台裝置自己抽的亂數編號。
+   不送：畫面、照片、錄音、文字、點了什麼字、位置；也不帶任何帳號。
+   使用者可以關掉，關掉就不記也不送。沒有網路時先留在這台裝置，下次有網路再送。寧可少算，不重複算。 */
+function makeCount(tool, key) {
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfFQXTQV5oFuG8Wq4PIvqyEzZCcweVA8s5CI6lX_0aah2l65Q/formResponse';
+  const DAY = 864e5, ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+  let c = {off: false, id: '', q: {}}, started = false, hidden = 0;
+  const last = {};
+  try {
+    const s = JSON.parse(localStorage.getItem(key) || 'null');
+    if (s && typeof s === 'object') c = {off: s.off === true, id: typeof s.id === 'string' ? s.id : '', q: s.q && typeof s.q === 'object' ? s.q : {}};
+  } catch (e) {}
+  for (const d in c.q) { const b = c.q[d]; if (!(Date.now() - Date.parse(d) < 60 * DAY) || !b || !(b.n >= 0) || !b.f || typeof b.f !== 'object') delete c.q[d]; }
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify(c)); } catch (e) {} };
+  const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  const box = day => c.q[day] || (c.q[day] = {n: 0, f: {}});
+  function open() {                         // 一次使用；放到背景超過 30 分鐘再回來，算新的一次
+    started = true; if (c.off) return;
+    box(today()).n++; keep(); setTimeout(send, 3000);
+  }
+  function use(name, gap) {                 // gap：這段時間（毫秒）內連按同一個功能只算一次
+    const now = Date.now(); if (c.off || (gap && now - (last[name] || 0) < gap)) return;
+    last[name] = now; const f = box(today()).f; f[name] = (f[name] || 0) + 1; keep();
+  }
+  function send() {
+    if (c.off || navigator.onLine === false) return;
+    const q = c.q, days = Object.keys(q); if (!days.length) return;
+    if (!c.id) c.id = 'p' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => ABC[x & 31]).join('');
+    c.q = {}; keep();                       // 先拿掉再送，才不會重複算
+    days.forEach(day => {
+      const b = q[day], body = new URLSearchParams({
+        'entry.576565665': tool, 'entry.1931113078': day, 'entry.93756520': c.id, 'entry.1522952230': String(b.n),
+        'entry.1751685293': Object.keys(b.f).map(k => k + '=' + b.f[k]).join(';')
+      });
+      fetch(FORM, {method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true, body}).catch(() => {
+        if (c.off) return;                  // 沒送出去：放回來，下次再送
+        const t = box(day); t.n += b.n; for (const k in b.f) t.f[k] = (t.f[k] || 0) + b.f[k]; keep();
+      });
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hidden = Date.now(); send(); return; }
+    const away = hidden ? Date.now() - hidden : 0; hidden = 0;
+    if (started && away > 30 * 6e4) open();
+  });
+  addEventListener('pagehide', send);
+  addEventListener('online', send);
+  return {
+    open, use, send, on: () => !c.off,
+    set(v) { c.off = !v; if (c.off) { c.id = ''; c.q = {}; } keep(); },     // 關掉：連亂數編號一起丟掉
+    forget() { c.id = ''; c.q = {}; keep(); }
+  };
+}
+const Count = makeCount('溝通板', 'aac.count.v1');
+let opened = false, openT = 0;
+function countOpen() { if (opened) return; opened = true; clearTimeout(openT); Count.open(); if (STANDALONE) Count.use('從主畫面打開'); }      // 停留 5 秒，或真的點了圖卡，才算一次使用
+function armOpen() { clearTimeout(openT); if (!opened && document.visibilityState === 'visible') openT = setTimeout(countOpen, 5000); }
+document.addEventListener('visibilitychange', armOpen);
+
+/* ---------- 使用紀錄（只存在這台裝置，給治療師看） ---------- */
+let usageT = 0;
+function logUse(label, mode) {
+  countOpen(); Count.use('點圖卡');
+  const d = today(); const day = usage.days[d] || (usage.days[d] = {n: 0, modes: {}, words: {}});
+  day.n++; day.modes[mode] = (day.modes[mode] || 0) + 1; day.words[label] = (day.words[label] || 0) + 1;
+  const keys = Object.keys(usage.days).sort(); while (keys.length > 60) delete usage.days[keys.shift()];
+  clearTimeout(usageT); usageT = setTimeout(() => Store.set('usage', usage), 800);
+}
+
+/* ---------- 選取後要做的事 ---------- */
+function chooseCard(k, mode) {
+  const s = S(); logUse(k.label, mode);
+  if (s.sentenceBar) {
+    sentence.push({label: k.label, e: k.e, photo: k.photo, audio: k.audio, speak: k.speak});
+    if (sentence.length > 30) sentence.shift();
+    renderStrip(); if (s.speakOnSelect) speakSeq([itemOf(k)]);
+  } else speakSeq([itemOf(k)]);
+}
+function activate(el, mode) {
+  if (!el || !el.isConnected) return; const a = el.dataset.act; flash(el); wake(); unlockAudio();
+  if (a === 'card') { const k = board.cards[el.dataset.id]; if (k) chooseCard(k, mode); return; }
+  if (a === 'tab') { curPage = +el.dataset.page; curScreen = 0; render(); return; }
+  if (a === 'prev' || a === 'next') { const scr = screensOf(page()); curScreen = (curScreen + (a === 'next' ? 1 : -1) + scr) % scr; render(); return; }
+  if (a === 'speak') { if (sentence.length) { Count.use('說出整句'); speakSeq(sentence.map(itemOf)); } else speakSeq([{text: '我想說'}]); return; }
+  if (a === 'back') { sentence.pop(); renderStrip(); return; }
+  if (a === 'clear') { sentence = []; renderStrip(); return; }
+  if (a === 'yes' || a === 'no') { const [y, n] = (S().yesNoWords || '要/不要').split('/'); const t = a === 'yes' ? y : n; logUse(t, mode); speakSeq([{text: t}]); }
+}
+let lastSel = 0;
+function choose(el, mode) {
+  const now = performance.now(); const gap = mode === 'touch' ? S().touchDebounce : 0;
+  if (now - lastSel < gap) return; lastSel = now; activate(el, mode);
+}
+function boardTarget(t) { const el = t && t.closest ? t.closest('[data-act]') : null; return el && $('#app').contains(el) && !el.disabled ? el : null; }
+const modalOpen = () => $('#modalRoot').classList.contains('open');
+function addProg(el) { if (!el.querySelector(':scope > .prog')) el.insertAdjacentHTML('beforeend', '<span class="prog"></span>'); }
+function setProg(el, p) { const pr = el.querySelector(':scope > .prog'); if (pr) pr.style.setProperty('--p', clamp(p, 0, 1)); }
+function removeProg(el) { if (el) el.querySelectorAll(':scope > .prog').forEach(x => x.remove()); }
+
+/* ---------- 觸控（可設定按住多久才算、忽略連按） ---------- */
+let press = null;
+function canDirect(e) { if (!board || editing || modalOpen()) return false; const a = S().access; return a === 'touch' || (a === 'dwell' && e.pointerType === 'touch'); }
+document.addEventListener('pointerdown', e => {
+  if (!canDirect(e)) return; const el = boardTarget(e.target); if (!el) return;
+  const hold = S().touchHold; press = {el, done: false, raf: 0};
+  if (hold > 0) {
+    addProg(el); const t0 = performance.now();
+    const step = () => { if (!press || press.el !== el) return; const p = (performance.now() - t0) / hold; setProg(el, p); if (p >= 1) { press.done = true; removeProg(el); choose(el, 'touch'); return; } press.raf = requestAnimationFrame(step); };
+    press.raf = requestAnimationFrame(step);
+  }
+});
+document.addEventListener('pointerup', e => {
+  if (!press) return; const p = press; press = null; cancelAnimationFrame(p.raf); removeProg(p.el);
+  if (p.done || S().touchHold > 0) return;
+  const el = boardTarget(document.elementFromPoint(e.clientX, e.clientY)); if (el === p.el) choose(el, e.pointerType === 'touch' && S().access === 'dwell' ? 'dwell' : 'touch');
+});
+document.addEventListener('pointercancel', () => { if (!press) return; cancelAnimationFrame(press.raf); removeProg(press.el); press = null; });
+
+/* ---------- 停留選取（眼動儀、頭控滑鼠） ---------- */
+const dwell = {el: null, t0: 0, raf: 0, leave: 0, cool: 0, block: null};
+const dwellOn = () => board && !editing && !modalOpen() && S().access === 'dwell';
+document.addEventListener('pointerover', e => {
+  if (!dwellOn() || e.pointerType === 'touch') return; const el = boardTarget(e.target); if (!el) return;
+  if (el === dwell.el) { clearTimeout(dwell.leave); return; }
+  if (el === dwell.block) return;
+  startDwell(el);
+});
+document.addEventListener('pointerout', e => {
+  const from = boardTarget(e.target), to = boardTarget(e.relatedTarget);
+  if (dwell.block && from === dwell.block && to !== from) dwell.block = null;
+  if (!dwell.el || from !== dwell.el || to === dwell.el) return;
+  clearTimeout(dwell.leave); dwell.leave = setTimeout(cancelDwell, 220);
+});
+function startDwell(el) {
+  cancelDwell(); dwell.el = el;
+  if (S().dwellConfirm === 'switch') { drawBox([el], false, ''); return; }
+  addProg(el); dwell.t0 = performance.now(); dwellTick();
+}
+function dwellTick() {
+  const el = dwell.el; if (!el) return; if (!el.isConnected) { cancelDwell(); return; }
+  const now = performance.now(); if (now < dwell.cool) dwell.t0 = now;
+  const p = (now - dwell.t0) / S().dwellMs; setProg(el, p);
+  if (p >= 1) { removeProg(el); dwell.el = null; dwell.block = el; dwell.cool = performance.now() + S().dwellCooldown; choose(el, 'dwell'); return; }
+  dwell.raf = requestAnimationFrame(dwellTick);
+}
+function cancelDwell() {
+  clearTimeout(dwell.leave); cancelAnimationFrame(dwell.raf);
+  if (dwell.el) removeProg(dwell.el); dwell.el = null;
+  if (board && S().access === 'dwell' && !SC.on) hideBox();
+}
+
+/* ---------- 開關（鍵盤、滑鼠左右鍵、簡報筆、開關介面盒） ---------- */
+let learning = 0, lastSwitch = 0, swallowClick = false, settingsRedraw = null;
+const switchMode = () => board && !editing && !modalOpen() && (S().access === 'scan' || (S().access === 'dwell' && S().dwellConfirm === 'switch'));
+function matchSw(inp) {
+  const s = S(); const eq = (a, b) => a.t === b.t && (a.t === 'k' ? a.c === b.c : a.b === b.b);
+  if ((s.sw1 || []).some(x => eq(x, inp))) return 1; if ((s.sw2 || []).some(x => eq(x, inp))) return 2; return 0;
+}
+function learnDone(inp) { const n = learning; learning = 0; if (!n) return; S()['sw' + n] = [inp]; save(); toast('開關 ' + n + ' 設定好了：' + swText([inp])); if (settingsRedraw) settingsRedraw(); }
+window.addEventListener('keydown', e => {
+  if (learning) { if (e.key === 'Escape') { learning = 0; if (settingsRedraw) settingsRedraw(); return; } e.preventDefault(); learnDone({t: 'k', c: e.code || e.key}); return; }
+  if (!switchMode()) { if (e.key === 'Escape' && modalOpen()) closeModal(); return; }
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const sw = matchSw({t: 'k', c: e.code || e.key}); if (!sw) return;
+  e.preventDefault(); if (e.repeat) return; onSwitch(sw);
+}, true);
+document.addEventListener('pointerdown', e => {
+  if (learning && e.pointerType === 'mouse' && !(e.target.closest && e.target.closest('[data-learn]'))) { e.preventDefault(); swallowClick = true; learnDone({t: 'm', b: e.button}); return; }
+  if (!switchMode()) return;
+  if (e.target.closest && e.target.closest('#util,#hint,#modalRoot')) return;
+  if (e.pointerType === 'mouse') { const sw = matchSw({t: 'm', b: e.button}); if (sw) { e.preventDefault(); onSwitch(sw); } return; }
+  if (S().access === 'scan' && S().touchAsSwitch) { e.preventDefault(); onSwitch(1); }
+}, true);
+document.addEventListener('click', e => { if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
+window.addEventListener('contextmenu', e => { if (switchMode() || learning) e.preventDefault(); });
+function onSwitch(sw) {
+  const now = performance.now(); if (now - lastSwitch < S().scanDebounce) return; lastSwitch = now;
+  unlockAudio(); wake();
+  const s = S();
+  if (s.access === 'dwell') { if (dwell.el && dwell.el.isConnected) choose(dwell.el, 'dwell'); return; }
+  if (s.scanSwitches === 2) { if (!SC.on) scanStart(); else if (sw === 1) scanStep(false); else scanPick(); }
+  else { if (!SC.on) scanStart(); else scanPick(); }
+}
+const KEYNAME = {Space: '空白鍵', ' ': '空白鍵', Enter: 'Enter', NumpadEnter: 'Enter', ArrowRight: '右鍵頭', ArrowLeft: '左鍵頭', ArrowUp: '上鍵頭', ArrowDown: '下鍵頭', PageDown: 'PageDown', PageUp: 'PageUp', Tab: 'Tab'};
+const MOUSE = ['滑鼠左鍵', '滑鼠中鍵', '滑鼠右鍵', '滑鼠側鍵（後）', '滑鼠側鍵（前）'];
+function swText(list) { return (list || []).map(x => x.t === 'k' ? (KEYNAME[x.c] || String(x.c).replace(/^Key|^Digit/, '')) : (MOUSE[x.b] || '滑鼠按鍵 ' + x.b)).join('、') || '未設定'; }
+
+/* ---------- 掃描 ---------- */
+const SC = {on: false, level: 'item', groups: [], items: [], i: 0, gi: 0, ii: 0, cycles: 0, timer: 0};
+const linear = () => S().scanPattern !== 'rowcol';
+const autoScan = () => S().scanSwitches !== 2;
+function scanBuild() {
+  const {c} = dims(); const cells = $$('#grid > *'); const groups = [];
+  for (let i = 0; i < cells.length; i += c) { const els = cells.slice(i, i + c).filter(el => el.dataset.act); if (els.length) groups.push({name: '第 ' + (groups.length + 1) + ' 排', els}); }
+  const yn = $('#yesno'); if (!yn.hidden) { const els = $$('[data-act]', yn); if (els.length) groups.push({name: S().yesNoWords.replace('/', '還是'), els}); }
+  const ctl = []; if (S().sentenceBar) ctl.push(...$$('#sentCtl [data-act]')); ctl.push(...$$('#nav [data-act]'), ...$$('#tabs [data-act]'));
+  if (ctl.length) groups.push({name: '換頁和句子', els: ctl});
+  SC.groups = groups; SC.items = groups.reduce((a, g) => a.concat(g.els), []);
+}
+function clampScan() { SC.i = clamp(SC.i, 0, SC.items.length - 1); SC.gi = clamp(SC.gi, 0, SC.groups.length - 1); if (SC.groups[SC.gi]) SC.ii = clamp(SC.ii, 0, SC.groups[SC.gi].els.length); }
+function curScan() {
+  if (linear()) return {els: [SC.items[SC.i]], grp: false, tag: ''};
+  const g = SC.groups[SC.gi]; if (!g) return {els: [], grp: false, tag: ''};
+  if (SC.level === 'group') return {els: g.els, grp: true, tag: g.name};
+  if (SC.ii >= g.els.length) return {els: g.els, grp: true, tag: '返回', exit: true};
+  return {els: [g.els[SC.ii]], grp: false, tag: ''};
+}
+const labelOf = el => el.getAttribute('aria-label') || el.textContent.trim();
+function scanShow(quiet) {
+  const cur = curScan(); if (!cur.els.length || !cur.els[0]) { hideBox(); return; }
+  drawBox(cur.els, cur.grp, cur.tag);
+  if (!quiet) { if (S().cueBeep) beep(); if (S().cueVoice) speakCue(cur.grp ? cur.tag : labelOf(cur.els[0])); }
+}
+function scanStart() {
+  scanBuild(); if (!SC.items.length) return;
+  SC.on = true; SC.i = 0; SC.gi = 0; SC.ii = 0; SC.cycles = 0; SC.level = linear() ? 'item' : 'group';
+  updatePill(); scanShow(); schedule();
+}
+function scanStop() { SC.on = false; clearTimeout(SC.timer); hideBox(); updatePill(); }
+function scanStep(auto) {
+  let wrapped = false;
+  if (linear()) { if (++SC.i >= SC.items.length) { SC.i = 0; wrapped = true; } }
+  else if (SC.level === 'group') { if (++SC.gi >= SC.groups.length) { SC.gi = 0; wrapped = true; } }
+  else if (++SC.ii > SC.groups[SC.gi].els.length) { SC.ii = 0; wrapped = true; }
+  if (wrapped) SC.cycles++;
+  if (auto && wrapped && SC.cycles >= (S().scanLoops || 3)) {
+    if (!linear() && SC.level === 'item') { SC.level = 'group'; SC.cycles = 0; }
+    else { scanStop(); return false; }
+  }
+  scanShow(); return true;
+}
+function schedule(delay) { clearTimeout(SC.timer); if (!SC.on || !autoScan()) return; SC.timer = setTimeout(tickScan, delay || S().scanSpeed); }
+function tickScan() { if (!SC.on) return; if (Speech.busy) { SC.timer = setTimeout(tickScan, 250); return; } if (scanStep(true)) schedule(); }
+function scanPick() {
+  const cur = curScan(); if (!cur.els.length) return;
+  if (linear()) return pickEl(SC.items[SC.i]);
+  const g = SC.groups[SC.gi];
+  if (SC.level === 'group') { if (g.els.length === 1) return pickEl(g.els[0]); SC.level = 'item'; SC.ii = 0; SC.cycles = 0; scanShow(); schedule(); return; }
+  if (cur.exit) { SC.level = 'group'; SC.cycles = 0; scanShow(); schedule(); return; }
+  pickEl(g.els[SC.ii]);
+}
+function pickEl(el) {
+  if (!el) return; activate(el, 'scan');
+  if (!SC.on) return;
+  scanBuild(); if (!SC.items.length) { scanStop(); return; }
+  SC.i = 0; SC.gi = 0; SC.ii = 0; SC.cycles = 0; SC.level = linear() ? 'item' : 'group';
+  scanShow(true); schedule(Math.max(S().scanSpeed, 1200));
+}
+function updatePill() { const mt = modeText(); const p = $('#modePill'); p.textContent = mt; p.hidden = !mt; fixTabScroll(); }
+function drawBox(els, grp, tag) {
+  const box = $('#scanBox'); let L = 1e9, T = 1e9, R = -1e9, B = -1e9;
+  els.forEach(el => { const r = el.getBoundingClientRect(); L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); });
+  const pad = 5; box.style.left = (L - pad) + 'px'; box.style.top = (T - pad) + 'px'; box.style.width = (R - L + pad * 2) + 'px'; box.style.height = (B - T + pad * 2) + 'px';
+  box.classList.toggle('grp', !!grp); box.classList.toggle('in', T < 46); box.firstElementChild.textContent = tag || '';
+  $$('.scan-on').forEach(x => x.classList.remove('scan-on')); if (!grp) els.forEach(el => el.classList.add('scan-on'));
+  box.hidden = false;
+}
+function hideBox() { $('#scanBox').hidden = true; $$('.scan-on').forEach(x => x.classList.remove('scan-on')); }
+
+/* ---------- 視窗與按鈕 ---------- */
+let lastPortrait = isPortrait(), rzT = 0;
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (!board) return; const p = isPortrait(); if (p !== lastPortrait) { lastPortrait = p; render(); } else { layoutCells(); if (SC.on) scanShow(true); else if (dwell.el && S().dwellConfirm === 'switch') drawBox([dwell.el], false, ''); } }, 120); });
+try { new ResizeObserver(() => { if (board) { layoutCells(); if (SC.on) scanShow(true); } }).observe($('#main')); } catch (e) {}
+document.addEventListener('visibilitychange', () => { if (document.hidden && board) { clearTimeout(saveT); Store.set('board', board); scanStop(); cancelDwell(); } });
+$('#lockBtn').addEventListener('click', () => openPin());
+$('#fsBtn').addEventListener('click', () => {
+  const d = document, el = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn) throw new Error('none');
+    const p = fn.call(el); if (p && p.catch) p.catch(() => toast('這裡不能全螢幕；iPad 可用「引導使用模式」鎖住畫面'));
+  } catch (e) { toast('這裡不能全螢幕；iPad 可用「引導使用模式」鎖住畫面'); }
+});
+$('#hintOff').addEventListener('click', () => { board.hintOff = true; save(); render(); });
+$('#hintHow').addEventListener('click', () => openHome());
+$('#app').addEventListener('click', e => {
+  const ed = e.target.closest('[data-ed]'); if (ed) { edAction(ed.dataset.ed); return; }
+  if (!editing) {
+    if (e.detail === 0 && board && S().access === 'touch') { const el = boardTarget(e.target); if (el) choose(el, 'touch'); }
+    return;
+  }
+  const t = e.target.closest('[data-act],[data-slot]'); if (!t) return;
+  if (t.hasAttribute('data-slot')) { openCard(page(), +t.dataset.slot, null); return; }
+  const a = t.dataset.act;
+  if (a === 'card') openCard(page(), +t.dataset.idx, t.dataset.id);
+  else if (a === 'tab') { curPage = +t.dataset.page; curScreen = 0; render(); }
+  else if (a === 'prev' || a === 'next') { const scr = screensOf(page()); curScreen = (curScreen + (a === 'next' ? 1 : -1) + scr) % scr; render(); }
+});
+
+/* ---------- 編輯、復原 ---------- */
+const snap = () => JSON.stringify(board);
+function pushHist() { hist.push(snap()); if (hist.length > 60) hist.shift(); updUndo(); }
+function commit() { board.sample = false; save(); render(); }
+function undo() { const prev = hist.pop(); if (!prev) { toast('沒有可以復原的動作'); return; } board = JSON.parse(prev); save(); render(); toast('已復原上一步'); }
+function updUndo() { const b = $('#undoBtn'); if (b) b.disabled = !hist.length; }
+function enterEdit() { editing = true; scanStop(); cancelDwell(); hideBox(); stopSound(); render(); toast('編輯中：點卡片修改，點「＋」新增'); }
+function exitEdit() { editing = false; render(); toast('回到使用模式'); }
+function edAction(a) {
+  if (a === 'done') return exitEdit();
+  if (a === 'undo') return undo();
+  if (a === 'add') { const p = page(); let idx = p.cards.indexOf(null); if (idx < 0) idx = p.cards.length; return openCard(p, idx, null); }
+  if (a === 'pages') return openPages();
+  if (a === 'assess') return openAssess();
+  if (a === 'settings') return openSettings('look');
+}
+function trimPage(p) { while (p.cards.length && p.cards[p.cards.length - 1] == null) p.cards.pop(); }
+function arm(btn, text, fn) {
+  const orig = btn.innerHTML; let t = 0;
+  btn.addEventListener('click', () => {
+    if (btn.classList.contains('armed')) { clearTimeout(t); btn.classList.remove('armed'); btn.innerHTML = orig; fn(); return; }
+    btn.classList.add('armed'); btn.textContent = text; t = setTimeout(() => { btn.classList.remove('armed'); btn.innerHTML = orig; }, 4000);
+  });
+}
+function pickFile(accept, capture) {
+  $$('input.tmpfile').forEach(x => x.remove());
+  return new Promise(res => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept; inp.className = 'tmpfile'; inp.hidden = true;
+    if (capture) inp.setAttribute('capture', capture);
+    document.body.appendChild(inp);
+    inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.remove(); res(f || null); }, {once: true});
+    inp.click();
+  });
+}
+
+/* ---------- 對話框 ---------- */
+let modalCloseHook = null;
+function openModal(title, body, foot, opt) {
+  opt = opt || {}; const root = $('#modalRoot');
+  root.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" tabindex="-1"><div class="mhead"><h2>' + esc(title) + '</h2><button type="button" class="mx" data-close aria-label="關閉">✕</button></div>' + (opt.tabs || '') + '<div class="mbody">' + body + '</div>' + (foot ? '<div class="mfoot">' + foot + '</div>' : '') + '</div>';
+  root.classList.add('open'); scanStop(); cancelDwell(); hideBox(); modalCloseHook = opt.onClose || null;
+  const m = root.firstElementChild; $('[data-close]', m).addEventListener('click', () => closeModal());
+  $$('[data-close2]', m).forEach(b => b.addEventListener('click', () => closeModal()));
+  return m;
+}
+function closeModal() {
+  const root = $('#modalRoot'); if (!root.classList.contains('open')) return;
+  root.classList.remove('open'); root.innerHTML = ''; learning = 0; settingsRedraw = null;
+  const h = modalCloseHook; modalCloseHook = null; if (h) h(); render();
+}
+
+/* ---------- 加到主畫面 ---------- */
+let homeAsked = false, installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; toast('已經加到主畫面'); });
+const ICO = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+const SHARE_ICO = ICO('<path d="M12 15V3M8 6.5 12 3l4 3.5"/><path d="M7 10H5v11h14V10h-2"/>'), PLUS_ICO = ICO('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>'), DOTS_ICO = ICO('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4"/>');
+const steps = a => '<ol class="steps">' + a.map(x => '<li><span>' + x + '</span></li>').join('') + '</ol>';
+function openHome(beforeEdit) {
+  let title = '加到主畫面', h = '<p class="lead">加到主畫面以後，點圖示就能開，沒有網路也能用。</p>';
+  if (STANDALONE) h = '<p class="lead">已經加好了。你現在就是從主畫面打開的。</p>';
+  else if (INAPP) {
+    title = '請改用瀏覽器打開';
+    h = '<p class="lead">你是在 ' + (INAPP === 'line' ? 'LINE' : 'FB 或 IG') + ' 裡面打開的。在這裡做的圖卡、照片和錄音，之後可能找不到。</p>' + (INAPP === 'line' ? '<p style="margin:16px 0 0"><a class="btn primary" href="?openExternalBrowser=1">用瀏覽器打開</a></p>' : steps(['按右上角的「⋯」', '按「在瀏覽器中開啟」' + (IOS ? '<small>有的寫「在 Safari 中開啟」</small>' : '<small>有的寫「在 Chrome 中開啟」</small>')]));
+  } else if (IOS) {
+    title = '先加到主畫面，再做圖卡';
+    h = '<p class="lead">直接在瀏覽器裡做的圖卡，幾天沒打開就可能被 iPhone、iPad 清掉。主畫面那一個才留得住。兩邊是分開存的，這裡做好的不會跟過去，所以要先加。</p>' + steps(['按「分享」' + SHARE_ICO + '<small>' + (/CriOS|FxiOS|EdgiOS/.test(UA) ? '在網址列的右邊' : 'iPhone 在螢幕下面，iPad 在右上角。找不到的話，先按「⋯」') + '</small>', '往下滑，按「加入主畫面」' + PLUS_ICO, '按「加入」', '回到主畫面，點「溝通板」圖示，再開始做圖卡']);
+  } else if (installEvt) h += '<p style="margin:16px 0 0"><button type="button" class="btn primary" id="homeGo">加到主畫面</button></p>';
+  else if (ANDROID) h += steps(['按右上角的三個點 ' + DOTS_ICO, '往下滑，按「安裝並建立捷徑」<small>有的手機寫「加到主畫面」</small>', '按「安裝」']);
+  else h += '<p class="note">在瀏覽器的選單裡，找「安裝」或「加到主畫面」。</p>';
+  const m = openModal(title, h, (beforeEdit ? '<button type="button" class="btn" id="homeTry">先在這裡試試看</button>' : '') + '<span class="sp"></span><button type="button" class="btn primary" data-close2>' + (beforeEdit ? '好，我先去加' : '知道了') + '</button>');
+  const go = $('#homeGo', m); if (go) go.addEventListener('click', async () => { const ev = installEvt; if (!ev) return; installEvt = null; try { ev.prompt(); await ev.userChoice; } catch (e) {} closeModal(); });
+  const tr = $('#homeTry', m); if (tr) tr.addEventListener('click', () => { closeModal(); enterEdit(); });
+  m.focus();
+}
+
+/* ---------- 密碼 ---------- */
+function openPin() {
+  let v = ''; const hint = S().pin === '1234' ? '（預設 1234，可在設定裡更改）' : '';
+  const m = openModal('家長／治療師', '<div class="pinw"><p class="muted">輸入密碼才能修改版面' + hint + '</p><div class="dots">' + '<i></i>'.repeat(4) + '</div><div class="pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button type="button" data-k="' + n + '">' + n + '</button>').join('') + '<button type="button" class="fn" data-k="c">清除</button><button type="button" data-k="0">0</button><button type="button" class="fn" data-k="b" aria-label="刪一個">⌫</button></div><p class="err muted" hidden>密碼不對，再試一次</p></div>', '');
+  const dots = $$('.dots i', m); const show = () => dots.forEach((d, i) => d.classList.toggle('on', i < v.length));
+  const key = k => {
+    if (k === 'c') v = ''; else if (k === 'b') v = v.slice(0, -1); else if (v.length < 4) v += k;
+    show();
+    if (v.length === 4) {
+      if (v === S().pin) { closeModal(); if (NOT_KEPT && !homeAsked) { homeAsked = true; openHome(true); } else enterEdit(); return; }
+      const w = $('.pinw', m); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); $('.err', m).hidden = false; v = ''; setTimeout(show, 250);
+    }
+  };
+  $('.pad', m).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); });
+  m.addEventListener('keydown', e => { if (/^\d$/.test(e.key)) { e.preventDefault(); key(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); key('b'); } });
+  m.focus();
+}
+
+/* ---------- 卡片編輯 ---------- */
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86)); return blob || file;
+  } finally { URL.revokeObjectURL(url); }
+}
+function decodeAudio(buf) {
+  return new Promise((res, rej) => {
+    const ac = getAC(); if (!ac) { rej(new Error('no audio')); return; }
+    try { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); }
+  });
+}
+function trimAudio(ab) {
+  const n = ab.length, ch = ab.numberOfChannels, sr = ab.sampleRate, mono = new Float32Array(n);
+  for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
+  let peak = 0; for (let i = 0; i < n; i++) { const a = Math.abs(mono[i]); if (a > peak) peak = a; }
+  if (peak < 0.01) return null;
+  const thr = Math.max(0.012, peak * 0.08), win = Math.max(1, Math.floor(sr * 0.02));
+  const loud = i => { let m = 0; for (let j = i; j < Math.min(n, i + win); j++) { const a = Math.abs(mono[j]); if (a > m) m = a; } return m > thr; };
+  let s = 0, e = n;
+  for (let i = 0; i < n; i += win) if (loud(i)) { s = i; break; }
+  for (let i = Math.max(0, n - win); i >= 0; i -= win) if (loud(i)) { e = Math.min(n, i + win); break; }
+  const pad = Math.floor(sr * 0.15); s = Math.max(0, s - pad); e = Math.min(n, e + pad); if (e - s > sr * 12) e = s + sr * 12;
+  const rate = 22050, len = Math.max(1, Math.floor((e - s) * rate / sr)), out = new Float32Array(len), gain = Math.min(4, 0.92 / peak);
+  for (let i = 0; i < len; i++) { const x = s + i * sr / rate, i0 = Math.floor(x), f = x - i0, a = mono[i0] || 0, b = mono[i0 + 1] || 0; out[i] = (a + (b - a) * f) * gain; }
+  return {data: out, rate};
+}
+function wavBlob(data, rate) {
+  const len = data.length, buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, len * 2, true);
+  for (let i = 0; i < len; i++) { const s = Math.max(-1, Math.min(1, data[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+  return new Blob([buf], {type: 'audio/wav'});
+}
+async function importAudio(file) {
+  const buf = await (file.arrayBuffer ? file.arrayBuffer() : new Response(file).arrayBuffer());
+  let ab = null;
+  try { ab = await decodeAudio(buf.slice(0)); } catch (e) { ab = null; }
+  if (ab) { const pcm = trimAudio(ab); if (!pcm) throw new Error('silent'); return {blob: wavBlob(pcm.data, pcm.rate), dur: pcm.data.length / pcm.rate}; }
+  if (/^(audio|video)\//.test(file.type) && file.size < 20 * 1024 * 1024) return {blob: file, dur: null};
+  throw new Error('format');
+}
+function openCard(p, slot, id) {
+  const isNew = !id, orig = id ? board.cards[id] : null;
+  const d = orig ? clone(orig) : {id: uid('c'), label: '', speak: '', z: '', e: '💬', photo: null, audio: null, needPhoto: false};
+  const origPage = board.pages.indexOf(p), origPos = slot; let pageIdx = origPage, pos = slot, audioDur = null;
+  let autoE = isNew, autoZ = isNew || !d.z;
+  const m = openModal(isNew ? '新增卡片' : '修改卡片',
+    '<div class="ce"><div class="ce-prev"><div class="card" id="cePrev"></div><button type="button" class="btn" id="ceTest">' + SAY_ICON + ' 試聽</button></div><div>' +
+    '<div class="field"><label class="lab" for="ceLabel">卡片上的字</label><input id="ceLabel" type="text" maxlength="12" autocomplete="off" placeholder="例：布丁"></div>' +
+    '<div class="field"><label class="lab" for="ceSpeak">按下去說的話 <span class="muted small">不填就說卡片上的字</span></label><input id="ceSpeak" type="text" maxlength="60" autocomplete="off" placeholder="例：我想吃布丁"></div>' +
+    '<div class="field"><span class="lab">圖片</span><div class="row"><button type="button" class="btn" id="cePick">選圖示</button><button type="button" class="btn" id="ceCam">拍照</button><button type="button" class="btn" id="ceAlbum">從相簿選</button><button type="button" class="btn danger" id="cePhotoDel">移除照片</button></div>' +
+    '<label class="tog"><input type="checkbox" id="ceNeed"> 標成「待拍照」，提醒家人換成真實照片</label>' +
+    '<div class="picker" id="cePicker" hidden><input type="search" id="ceQ" placeholder="搜尋圖示，例如：狗、車、蘋果" autocomplete="off"><div class="pgrid" id="ceGrid"></div></div></div>' +
+    '<div class="field"><span class="lab">聲音</span><p class="note" id="ceAud" style="margin:0 0 8px"></p><div class="row"><button type="button" class="btn" id="ceRec">錄影收音</button><button type="button" class="btn" id="ceAudFile">選錄音檔</button><button type="button" class="btn danger" id="ceAudDel">刪除錄音</button></div>' +
+    '<p class="note">「錄影收音」會打開相機錄一段影片：對著鏡頭說這句話，系統只留下聲音，前後空白會自動剪掉。媽媽的聲音、阿嬤講台語都可以。</p></div>' +
+    '<div class="field"><label class="lab" for="ceZ">注音 <span class="muted small">每個字用空白隔開，可以不填</span></label><input id="ceZ" type="text" autocomplete="off" placeholder="例：ㄅㄨˋ ㄉㄧㄥ"></div>' +
+    '<div class="field"><span class="lab">位置</span><div class="row"><button type="button" class="btn" id="ceL">‹ 往前</button><b id="cePos"></b><button type="button" class="btn" id="ceR">往後 ›</button><label class="muted" for="cePage" style="margin-left:8px">放在</label><select id="cePage" style="width:auto;min-width:130px">' + board.pages.map((pg, i) => '<option value="' + i + '"' + (i === origPage ? ' selected' : '') + '>' + esc(pg.name) + '</option>').join('') + '</select></div></div>' +
+    '</div></div>',
+    (isNew ? '' : '<button type="button" class="btn danger" id="ceDel">刪除卡片</button>') + '<span class="sp"></span><button type="button" class="btn" data-close2>取消</button><button type="button" class="btn primary" id="ceSave">儲存</button>');
+  const prev = $('#cePrev', m), iL = $('#ceLabel', m), iS = $('#ceSpeak', m), iZ = $('#ceZ', m);
+  iL.value = d.label; iS.value = d.speak || ''; iZ.value = d.z || '';
+  const upd = () => {
+    const s = S(); const showSym = s.showSymbol || !s.showLabel;
+    prev.className = 'card' + (showSym ? '' : ' textonly');
+    prev.style.setProperty('--c', board.pages[pageIdx].color); prev.style.setProperty('--cell', window.innerWidth <= 600 ? '150px' : '178px');
+    prev.innerHTML = (showSym ? '<span class="sym">' + symHTML(d) + '</span>' : '') + '<span class="lbl">' + (d.label ? labelHTML(d) : '<span class="muted">（字）</span>') + '</span>';
+    hydrate(prev);
+    $('#cePhotoDel', m).hidden = !d.photo; $('#ceAudDel', m).hidden = !d.audio;
+    $('#ceAud', m).textContent = d.audio ? '使用家人錄音' + (audioDur ? '（' + audioDur.toFixed(1) + ' 秒）' : '') : '目前用電腦語音念出來';
+    $('#cePos', m).textContent = '第 ' + (pos + 1) + ' 格'; $('#ceNeed', m).checked = !!d.needPhoto;
+  };
+  iL.addEventListener('input', () => {
+    d.label = iL.value.trim(); const w = W[d.label];
+    if (autoE && !d.photo) d.e = (w && w.e) || LABEL2E[d.label] || d.e;
+    if (autoZ && w) { d.z = w.z; iZ.value = w.z; }
+    upd();
+  });
+  iS.addEventListener('input', () => { d.speak = iS.value.trim(); });
+  iZ.addEventListener('input', () => { d.z = iZ.value.trim(); autoZ = false; upd(); });
+  const box = $('#cePicker', m), pg = $('#ceGrid', m), q = $('#ceQ', m);
+  const drawPick = () => {
+    const term = q.value.trim(); const list = PICK.filter(([, ls]) => !term || ls.some(l => l.includes(term) || term.includes(l)));
+    pg.innerHTML = list.slice(0, 240).map(([e, ls]) => '<button type="button" data-e="' + esc(e) + '" aria-label="' + esc(ls[0]) + '"><span class="e">' + esc(e) + '</span><span class="t">' + esc(ls[0]) + '</span></button>').join('') || '<p class="muted">找不到，換個字試試</p>';
+  };
+  $('#cePick', m).addEventListener('click', () => { box.hidden = !box.hidden; if (!box.hidden) { q.value = ''; drawPick(); } });
+  q.addEventListener('input', drawPick);
+  pg.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (!b) return; d.e = b.dataset.e; d.photo = null; autoE = false; upd(); });
+  const takePhoto = capture => {
+    pickFile('image/*', capture).then(async f => {
+      if (!f) return;
+      try { const blob = await shrinkImage(f); const mid = uid('m'); await Store.putMedia(mid, blob); d.photo = mid; d.needPhoto = false; autoE = false; upd(); Count.use('放照片'); toast('照片放好了'); }
+      catch (err) { toast('這張照片讀不出來，請換一張'); }
+    });
+  };
+  $('#ceCam', m).addEventListener('click', () => takePhoto('environment'));
+  $('#ceAlbum', m).addEventListener('click', () => takePhoto(null));
+  $('#cePhotoDel', m).addEventListener('click', () => { d.photo = null; upd(); });
+  $('#ceNeed', m).addEventListener('change', e => { d.needPhoto = e.target.checked; upd(); });
+  const takeAudio = capture => {
+    pickFile(capture ? 'video/*,audio/*' : 'audio/*,video/*', capture).then(async f => {
+      if (!f) return; toast('處理聲音中…', 6000);
+      try { const r = await importAudio(f); const mid = uid('m'); await Store.putMedia(mid, r.blob); d.audio = mid; audioDur = r.dur; upd(); Count.use('放錄音'); toast('錄音放好了，按「試聽」聽聽看'); }
+      catch (err) { toast(err && err.message === 'silent' ? '沒有錄到聲音，請靠近一點再錄一次' : '這個檔案讀不到聲音，請換一個'); }
+    });
+  };
+  $('#ceRec', m).addEventListener('click', () => takeAudio('user'));
+  $('#ceAudFile', m).addEventListener('click', () => takeAudio(null));
+  $('#ceAudDel', m).addEventListener('click', () => { d.audio = null; audioDur = null; upd(); });
+  $('#ceTest', m).addEventListener('click', () => { unlockAudio(); speakSeq([{text: iS.value.trim() || iL.value.trim() || '這張卡片', audio: d.audio}]); });
+  $('#ceL', m).addEventListener('click', () => { if (pos > 0) { pos--; upd(); } });
+  $('#ceR', m).addEventListener('click', () => { const max = board.pages[pageIdx].cards.length - (!isNew && pageIdx === origPage ? 1 : 0); if (pos < max) { pos++; upd(); } });
+  $('#cePage', m).addEventListener('change', e => {
+    pageIdx = +e.target.value; const pc = board.pages[pageIdx].cards;
+    if (!isNew && pageIdx === origPage) pos = origPos; else { const em = pc.indexOf(null); pos = em >= 0 ? em : pc.length; }
+    upd();
+  });
+  $('#ceSave', m).addEventListener('click', () => {
+    d.label = iL.value.trim(); d.speak = iS.value.trim(); d.z = iZ.value.trim();
+    if (!d.label) { iL.focus(); toast('請先輸入卡片上的字'); return; }
+    pushHist(); board.cards[d.id] = d;
+    const src = board.pages[origPage], dst = board.pages[pageIdx];
+    if (!isNew) { const at = src.cards.indexOf(d.id); if (at >= 0) src.cards[at] = null; }
+    while (dst.cards.length <= pos) dst.cards.push(null);
+    const displaced = dst.cards[pos]; dst.cards[pos] = d.id;
+    if (displaced && displaced !== d.id) {
+      if (!isNew && pageIdx === origPage && src.cards[origPos] == null) src.cards[origPos] = displaced;
+      else { const em = dst.cards.indexOf(null); if (em >= 0) dst.cards[em] = displaced; else dst.cards.push(displaced); }
+    }
+    trimPage(src); trimPage(dst);
+    const vi = visiblePages().indexOf(dst); if (vi >= 0) { curPage = vi; curScreen = Math.floor(dst.cards.indexOf(d.id) / dims().n); }
+    closeModal(); commit(); Count.use('改圖卡'); toast(isNew ? '已新增卡片' : '已儲存');
+  });
+  const del = $('#ceDel', m);
+  if (del) arm(del, '確定刪除？', () => { pushHist(); const src = board.pages[origPage]; const at = src.cards.indexOf(d.id); if (at >= 0) src.cards[at] = null; trimPage(src); delete board.cards[d.id]; closeModal(); commit(); toast('已刪除，按「復原」可以救回來'); });
+  upd(); if (isNew) setTimeout(() => iL.focus(), 60);
+}
+
+/* ---------- 頁面管理 ---------- */
+const COLORS = ['#E8B500', '#EA7A1A', '#2F9E44', '#8A5CD6', '#2F78D6', '#1C9FD0', '#A8662E', '#D9468C', '#13998F', '#4F5FD0', '#D13F3F', '#5A6174'];
+const PICONS = ['⭐', '🙋', '🍚', '😊', '👪', '👋', '💬', '🏠', '🚗', '🏫', '🏥', '🎵', '🧸', '⚽', '🐶', '🛁', '👕', '🎨', '📚', '🌳'];
+function openPages() {
+  const before = snap(); pushHist();
+  const m = openModal('頁面', '<p class="note" style="margin-top:0">頁面就是上方那排分類。點圖示可以換，也能改名字、換顏色、調順序。</p><div id="plist"></div><button type="button" class="btn" id="padd" style="margin-top:12px">＋ 新增頁面</button>', '<button type="button" class="btn primary" data-close2>完成</button>', {onClose: () => { if (snap() === before) { hist.pop(); updUndo(); } else { board.sample = false; save(); } }});
+  const draw = () => {
+    $('#plist', m).innerHTML = board.pages.map((p, i) => '<div class="prow" data-i="' + i + '" style="--c:' + esc(p.color) + '"><button type="button" class="pic" data-ic aria-label="換圖示">' + esc(p.icon || '⭐') + '</button><div><input type="text" value="' + esc(p.name) + '" data-name maxlength="8" aria-label="頁面名稱"><div class="sw">' + COLORS.map(c => '<button type="button" data-col="' + c + '" style="background:' + c + '" aria-pressed="' + (c === p.color) + '" aria-label="顏色"></button>').join('') + '</div><span class="muted small">' + p.cards.filter(Boolean).length + ' 張卡片</span></div><div class="row"><button type="button" class="btn" data-up aria-label="往前">▲</button><button type="button" class="btn" data-dn aria-label="往後">▼</button><button type="button" class="btn danger" data-del>刪除</button></div></div>').join('');
+    $$('[data-del]', m).forEach(b => arm(b, '確定？', () => {
+      const i = +b.closest('.prow').dataset.i; if (board.pages.length <= 1) { toast('至少要留一頁'); return; }
+      const p = board.pages.splice(i, 1)[0]; p.cards.forEach(id => { if (id) delete board.cards[id]; }); curPage = 0; curScreen = 0; draw();
+    }));
+  };
+  m.addEventListener('click', e => {
+    const row = e.target.closest('.prow'); if (!row) return; const i = +row.dataset.i, p = board.pages[i];
+    if (e.target.closest('[data-ic]')) { const k = PICONS.indexOf(p.icon); p.icon = PICONS[(k + 1) % PICONS.length]; draw(); return; }
+    const col = e.target.closest('[data-col]'); if (col) { p.color = col.dataset.col; draw(); return; }
+    if (e.target.closest('[data-up]') && i > 0) { board.pages.splice(i - 1, 0, board.pages.splice(i, 1)[0]); draw(); return; }
+    if (e.target.closest('[data-dn]') && i < board.pages.length - 1) { board.pages.splice(i + 1, 0, board.pages.splice(i, 1)[0]); draw(); }
+  });
+  m.addEventListener('input', e => { if (e.target.matches('[data-name]')) board.pages[+e.target.closest('.prow').dataset.i].name = e.target.value.trim() || '頁面'; });
+  $('#padd', m).addEventListener('click', () => { board.pages.push({id: uid('p'), key: 'custom', name: '新頁面', icon: '⭐', color: COLORS[board.pages.length % COLORS.length], cards: []}); draw(); });
+  draw();
+}
+
+/* ---------- 設定 ---------- */
+const seg = (key, opts, cur, type) => '<div class="seg" data-key="' + key + '"' + (type ? ' data-type="' + type + '"' : '') + '>' + opts.map(([v, l]) => '<button type="button" data-v="' + esc(v) + '" aria-pressed="' + (String(v) === String(cur)) + '">' + esc(l) + '</button>').join('') + '</div>';
+const tog = (key, label, cur, disabled) => '<label class="tog"><input type="checkbox" data-key="' + key + '"' + (cur ? ' checked' : '') + (disabled ? ' disabled' : '') + '> ' + esc(label) + '</label>';
+const fmtv = (f, v) => f === 'sec' ? (v / 1000).toFixed(1) + ' 秒' : f === 'x' ? Number(v).toFixed(2) + ' 倍' : String(v);
+const range = (key, min, max, step, cur, f) => '<div class="rng"><input type="range" data-key="' + key + '" data-fmt="' + f + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + cur + '" aria-label="' + key + '"><output>' + fmtv(f, cur) + '</output></div>';
+function usageHTML() {
+  const days = Object.keys(usage.days).sort().reverse().slice(0, 7);
+  if (!days.length) return '<p class="note" style="margin-top:0">還沒有紀錄。孩子使用後，這裡會顯示每天選了幾次、用哪種方式、最常用的詞，方便治療師看試用效果。</p>';
+  const mn = {touch: '觸控', dwell: '停留', scan: '掃描'};
+  return '<div class="scroll"><table class="tbl"><thead><tr><th>日期</th><th class="n">次數</th><th>方式</th><th>最常用</th></tr></thead><tbody>' + days.map(d => {
+    const x = usage.days[d];
+    const top = Object.entries(x.words).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, n]) => esc(w) + ' ' + n).join('、');
+    const md = Object.entries(x.modes).map(([k, n]) => (mn[k] || esc(k)) + ' ' + n).join('、');
+    return '<tr><td>' + d.slice(5).replace('-', '/') + '</td><td class="n">' + x.n + '</td><td>' + md + '</td><td>' + top + '</td></tr>';
+  }).join('') + '</tbody></table></div><button type="button" class="btn" id="usageClr" style="margin-top:10px">清除紀錄</button>';
+}
+function switchesHTML(s) {
+  return '<div class="field"><span class="lab">開關按鍵</span>' +
+    '<div class="swrow"><b>開關 1' + (s.access === 'scan' && s.scanSwitches === 2 ? '（移動）' : '（選取）') + '</b><span class="muted">' + esc(swText(s.sw1)) + '</span><button type="button" class="btn" data-learn="1">' + (learning === 1 ? '請按你的開關…' : '重新設定') + '</button></div>' +
+    '<div class="swrow"><b>開關 2（選取）</b><span class="muted">' + esc(swText(s.sw2)) + '</span><button type="button" class="btn" data-learn="2">' + (learning === 2 ? '請按你的開關…' : '重新設定') + '</button></div>' +
+    '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-swreset>恢復預設</button></div>' +
+    '<p class="note">開關可以是藍牙滑鼠、鍵盤、簡報筆或開關介面盒。按「重新設定」後，按一下你的開關就記起來。網頁分不出是哪一隻滑鼠，兩個開關請用左鍵、右鍵或不同按鍵。使用前先點一下畫面，鍵盤和開關才會有反應。</p></div>';
+}
+function openSettings(tab) {
+  const before = snap(); pushHist(); let cur = tab || 'look';
+  const tabs = [['look', '版面'], ['access', '操作方式'], ['voice', '語音'], ['data', '資料與安全']];
+  const m = openModal('設定', '<div id="setBody"></div>', '<button type="button" class="btn primary" data-close2>完成</button>', {
+    tabs: '<div class="mtabs" role="tablist">' + tabs.map(([k, l]) => '<button type="button" role="tab" data-tab="' + k + '" aria-selected="' + (k === cur) + '">' + l + '</button>').join('') + '</div>',
+    onClose: () => { if (snap() === before) { hist.pop(); updUndo(); } else { board.sample = false; save(); } }
+  });
+  const body = $('#setBody', m);
+  const draw = () => {
+    const s = S(); let h = '';
+    if (cur === 'look') {
+      const N = s.rows * s.cols;
+      h = '<div class="sect">格子</div><div class="field"><span class="lab">每頁幾格 <span class="ref">三-2(4)D 語彙量</span></span>' + seg('grid', [[1, '1'], [2, '2'], [4, '4'], [8, '8'], [16, '16'], [32, '32']], GRID[N] && GRID[N][0] === s.rows ? N : '', 'n') +
+        '<div class="row" style="margin-top:10px"><span class="stp"><button type="button" class="btn" data-step="rows" data-d="-1" aria-label="少一排">−</button><b>' + s.rows + ' 排</b><button type="button" class="btn" data-step="rows" data-d="1" aria-label="多一排">＋</button></span><span class="stp"><button type="button" class="btn" data-step="cols" data-d="-1" aria-label="少一格">−</button><b>' + s.cols + ' 格</b><button type="button" class="btn" data-step="cols" data-d="1" aria-label="多一格">＋</button></span></div><p class="note">直拿手機或平板時，會自動轉成 ' + Math.max(s.rows, s.cols) + ' 排 × ' + Math.min(s.rows, s.cols) + ' 格。</p></div>' +
+        '<div class="field"><span class="lab">格子間距 <span class="ref">附件一 準確度</span></span>' + seg('gap', [['s', '小'], ['m', '中'], ['l', '大']], s.gap) + '</div>' +
+        '<div class="sect">顯示</div><div class="field">' + tog('showSymbol', '顯示圖片', s.showSymbol) + tog('showLabel', '顯示文字', s.showLabel) + tog('showZhuyin', '顯示注音', s.showZhuyin) + '<p class="note">內建詞彙都附注音；自己新增的卡片可以在卡片裡填。</p></div>' +
+        '<div class="field"><span class="lab">字的大小</span>' + seg('fontSize', [['s', '小'], ['m', '中'], ['l', '大']], s.fontSize) + '</div>' +
+        '<div class="field"><span class="lab">配色</span>' + seg('theme', [['auto', '跟著裝置'], ['light', '淺色'], ['dark', '深色'], ['contrast', '高對比']], s.theme) + '<p class="note">高對比是黑底黃框，適合視覺較弱的孩子。</p></div>' +
+        '<div class="sect">說話方式</div><div class="field"><span class="lab">句子列 <span class="ref">三-2(5) 符號組合表達</span></span>' + tog('sentenceBar', '點幾張卡片組成一句，再按「說出來」', s.sentenceBar) + tog('speakOnSelect', '點了就先念出那張', s.speakOnSelect) + '</div>' +
+        '<div class="field"><span class="lab">大按鍵 <span class="ref">三-2(3) 會點頭搖頭</span></span>' + tog('yesNo', '旁邊固定放兩個大按鍵', s.yesNo) + seg('yesNoWords', [['要/不要', '要／不要'], ['是/不是', '是／不是'], ['對/不對', '對／不對']], s.yesNoWords) + '</div>' +
+        '<div class="field"><span class="lab">分類 <span class="ref">三-2(1) 理解需要提示</span></span>' + tog('singlePage', '只用第一頁，不顯示分類', s.singlePage) + '</div>';
+    } else if (cur === 'access') {
+      h = '<div class="field"><span class="lab">選取方式 <span class="ref">三-3(1) 最佳操作部位</span><span class="ref">三-3(5) 溝通技術</span></span>' + seg('access', [['touch', '觸控'], ['dwell', '停留選取（眼控、頭控）'], ['scan', '開關掃描']], s.access) + '</div>';
+      if (s.access === 'touch') {
+        h += '<div class="field"><span class="lab">按住多久才算</span>' + seg('touchHold', [[0, '一碰就算'], [300, '0.3 秒'], [600, '0.6 秒'], [1000, '1 秒']], s.touchHold, 'n') + '<p class="note">手會抖或容易誤碰的孩子，改成要按住一下才算。</p></div>' +
+          '<div class="field"><span class="lab">連按忽略</span>' + seg('touchDebounce', [[250, '0.25 秒'], [400, '0.4 秒'], [700, '0.7 秒'], [1000, '1 秒']], s.touchDebounce, 'n') + '<p class="note">選了一張之後，這段時間內再碰到都不算，避免重複。</p><p class="note">iPhone 12 以後的手機和新款 iPad（iOS／iPadOS 18 以上）內建「眼球追蹤」，用前鏡頭就能眼控：請用觸控模式，系統的停留會當成點一下。Android 可用「切換控制功能」裡的「相機外接切換裝置」，把向左看、向右看當成開關，溝通板維持觸控模式即可。</p></div>';
+      } else if (s.access === 'dwell') {
+        h += '<div class="field"><span class="lab">停留幾秒算選取</span>' + range('dwellMs', 400, 3000, 100, s.dwellMs, 'sec') + '</div>' +
+          '<div class="field"><span class="lab">選完先暫停</span>' + range('dwellCooldown', 300, 2500, 100, s.dwellCooldown, 'sec') + '</div>' +
+          '<div class="field"><span class="lab">確認方式</span>' + seg('dwellConfirm', [['dwell', '停留就選'], ['switch', '看著＋按開關確認']], s.dwellConfirm) + '<p class="note">眼動儀或頭控滑鼠會把視線變成游標；游標停在格子上，橘色進度填滿就選取。想減少誤選，可以改成「看著＋按開關確認」。</p></div>' +
+          (s.dwellConfirm === 'switch' ? switchesHTML(s) : '');
+      } else {
+        h += '<div class="field"><span class="lab">開關數量 <span class="ref">五-2 特殊開關</span></span>' + seg('scanSwitches', [[1, '1 個：自動掃描，按一下選'], [2, '2 個：一個移動、一個選']], s.scanSwitches, 'n') + '</div>' +
+          '<div class="field"><span class="lab">掃描方式</span>' + seg('scanPattern', [['linear', '一格一格'], ['rowcol', '先選排，再選格']], s.scanPattern) + '<p class="note">格子多（16 格以上）建議「先選排，再選格」，比較快。</p></div>' +
+          (s.scanSwitches !== 2 ? '<div class="field"><span class="lab">掃描速度（每格停留）</span>' + range('scanSpeed', 500, 5000, 100, s.scanSpeed, 'sec') + '</div><div class="field"><span class="lab">掃幾輪沒選就暫停</span>' + seg('scanLoops', [[1, '1 輪'], [2, '2 輪'], [3, '3 輪'], [5, '5 輪']], s.scanLoops, 'n') + '</div>' : '') +
+          '<div class="field"><span class="lab">掃描提示 <span class="ref">三-3(5) 視覺、聲音、語音掃描</span></span>' + tog('cueVisual', '橘色亮框（一定會有）', true, true) + tog('cueBeep', '每換一格嗶一聲', s.cueBeep) + tog('cueVoice', '念出格子上的字', s.cueVoice) + '</div>' +
+          '<div class="field"><span class="lab">連按忽略</span>' + seg('scanDebounce', [[0, '不忽略'], [250, '0.25 秒'], [500, '0.5 秒'], [1000, '1 秒']], s.scanDebounce, 'n') + '</div>' +
+          switchesHTML(s) + '<div class="field">' + tog('touchAsSwitch', '碰螢幕任何地方也算開關 1', s.touchAsSwitch) + '</div>';
+      }
+    } else if (cur === 'voice') {
+      loadVoices(); const zh = voices.filter(v => /^zh/i.test(v.lang));
+      h = '<div class="field"><label class="lab" for="vsel">電腦語音</label><select id="vsel" data-key="voiceURI"><option value="">自動（優先用台灣中文）</option>' + zh.map(v => '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === s.voiceURI ? ' selected' : '') + '>' + esc(v.name) + '（' + esc(v.lang) + '）</option>').join('') + '</select>' + (zh.length ? '' : '<p class="note">這台裝置沒找到中文語音。請到系統設定加裝「中文（台灣）」語音。</p>') + '</div>' +
+        '<div class="field"><span class="lab">說話速度</span>' + range('rate', 0.5, 1.5, 0.05, s.rate, 'x') + '</div>' +
+        '<div class="field"><button type="button" class="btn" id="vtest">' + SAY_ICON + ' 試聽「我想喝水」</button></div>' +
+        '<div class="field">' + tog('useRecorded', '有家人錄音的卡片，先播錄音', s.useRecorded) + '<p class="note">錄音在每張卡片裡設定：可以錄影收音，或選手機裡的錄音檔。</p></div>';
+    } else {
+      const bl = baseline ? '已存：' + esc(baseline.name || '溝通板') + '（' + esc(baseline.savedAt || '') + '）' : '還沒有存。用「評估帶入」產生版面時會自動存一份。';
+      h = '<div class="field"><span class="lab">資料存在哪裡</span><p class="note" style="margin-top:0">' + (!Store.ok ? '這個瀏覽器不能保存資料，關掉後就會消失，請下載備份。' : NOT_KEPT ? (INAPP ? '你是在別的 App 裡面打開的，在這裡做的圖卡，之後可能找不到。請改用瀏覽器打開。' : '你是用瀏覽器打開的。幾天沒用，iPhone、iPad 可能會把圖卡清掉。請先加到主畫面，再從主畫面打開來做。') : '版面、照片和錄音只存在這台裝置裡，不會上傳。要換裝置，或怕不小心刪掉，請下載備份。') + '</p>' +
+        '<div class="row"><button type="button" class="btn" id="bkOut"' + (!standalone() && DLready === false ? ' disabled' : '') + '>下載備份</button><button type="button" class="btn" id="bkIn">匯入備份</button>' + (STANDALONE ? '' : '<button type="button" class="btn" id="homeBtn">' + (INAPP ? '怎麼用瀏覽器打開' : '加到主畫面') + '</button>') + '</div>' + (!standalone() && DLready === false ? '<p class="note">這裡不能下載檔案，沒有登入 Claude 的人無法下載。需要備份時，請改用單機版，或請治療師協助。</p>' : '') + '</div>' +
+        '<div class="field"><span class="lab">匿名計算次數</span><label class="tog"><input type="checkbox" id="cntOn"' + (Count.on() ? ' checked' : '') + '> 讓輔具中心知道有多少人在用</label><p class="note">只傳打開幾次、點了幾次圖卡、用了哪些功能這些數字。不會傳點了哪些字、說了什麼、稱呼、照片和錄音，也查不出是誰。不想傳，取消打勾就好。</p></div>' +
+        '<div class="field"><span class="lab">治療師版本</span><p class="note" style="margin-top:0">' + bl + '</p><div class="row"><button type="button" class="btn" id="blSave">把現在的版面存成治療師版本</button><button type="button" class="btn" id="blLoad"' + (baseline ? '' : ' disabled') + '>還原到治療師版本</button></div></div>' +
+        '<div class="field"><span class="lab">使用紀錄 <span class="ref">補問：試用紀錄</span></span>' + usageHTML() + '</div>' +
+        '<div class="field"><label class="lab" for="bName">版面名稱</label><input type="text" id="bName" maxlength="20" value="' + esc(board.name || '') + '" style="max-width:320px"></div>' +
+        '<div class="field"><label class="lab" for="pinNew">編輯密碼</label><div class="row"><input type="tel" inputmode="numeric" maxlength="4" id="pinNew" placeholder="新的 4 位數字" style="max-width:200px"><button type="button" class="btn" id="pinSet">更改密碼</button></div></div>' +
+        '<div class="field"><button type="button" class="btn danger" id="wipe">清除這台裝置上的全部資料</button></div>';
+    }
+    body.innerHTML = h; wire();
+  };
+  settingsRedraw = draw;
+  const setVal = (k, v, type) => {
+    const s = S(); if (type === 'n') v = +v; if (type === 'b') v = !!v;
+    if (k === 'grid') { if (GRID[v]) { s.rows = GRID[v][0]; s.cols = GRID[v][1]; } } else s[k] = v;
+    if (k === 'access' || k === 'scanSwitches' || k === 'scanPattern' || k === 'dwellConfirm') { scanStop(); learning = 0; }
+    applyLook(); render();
+  };
+  const wire = () => {
+    const vt = $('#vtest', body); if (vt) vt.addEventListener('click', () => { unlockAudio(); speakSeq([{text: '我想喝水'}]); });
+    const bo = $('#bkOut', body); if (bo) bo.addEventListener('click', () => exportBackup(bo));
+    const hb = $('#homeBtn', body); if (hb) hb.addEventListener('click', () => openHome());
+    const bi = $('#bkIn', body); if (bi) bi.addEventListener('click', () => importBackup());
+    const bs = $('#blSave', body); if (bs) bs.addEventListener('click', () => { baseline = clone(board); baseline.savedAt = today(); Store.set('baseline', baseline); toast('已存成治療師版本'); draw(); });
+    const bl = $('#blLoad', body); if (bl) arm(bl, '確定還原？', () => { const keepPin = S().pin; board = clone(baseline); board.settings = Object.assign(clone(DEFAULT_SETTINGS), board.settings, {pin: keepPin}); curPage = 0; curScreen = 0; render(); toast('已還原到治療師版本'); draw(); });
+    const uc = $('#usageClr', body); if (uc) arm(uc, '確定清除？', () => { usage = {days: {}}; Store.set('usage', usage); draw(); });
+    const bn = $('#bName', body); if (bn) bn.addEventListener('input', () => { board.name = bn.value.trim(); renderStrip(); });
+    const ps = $('#pinSet', body); if (ps) ps.addEventListener('click', () => { const v = $('#pinNew', body).value.trim(); if (!/^\d{4}$/.test(v)) { toast('密碼要 4 位數字'); return; } S().pin = v; save(); toast('密碼改好了，請記下來'); $('#pinNew', body).value = ''; });
+    const ct = $('#cntOn', body); if (ct) ct.addEventListener('change', () => { Count.set(ct.checked); toast('匿名計算次數：' + (ct.checked ? '開' : '關')); });
+    const wp = $('#wipe', body); if (wp) arm(wp, '確定全部清除？', async () => { await Store.clearAll(); Count.forget(); urlCache.clear(); hist.length = 0; usage = {days: {}}; baseline = null; board = sampleBoard(); Store.set('board', board); modalCloseHook = null; closeModal(); editing = false; render(); toast('已清除，回到範例版面'); });
+  };
+  m.addEventListener('click', e => {
+    const t = e.target.closest('[data-tab]'); if (t) { cur = t.dataset.tab; learning = 0; $$('[data-tab]', m).forEach(b => b.setAttribute('aria-selected', String(b === t))); draw(); body.scrollTop = 0; return; }
+    const sb = e.target.closest('.seg [data-v]'); if (sb) { const sg = sb.closest('.seg'); setVal(sg.dataset.key, sb.dataset.v, sg.dataset.type); draw(); return; }
+    const st = e.target.closest('[data-step]'); if (st) { const k = st.dataset.step; S()[k] = clamp(S()[k] + (+st.dataset.d), 1, k === 'rows' ? 6 : 8); render(); draw(); return; }
+    const ln = e.target.closest('[data-learn]'); if (ln) { learning = +ln.dataset.learn; draw(); return; }
+    if (e.target.closest('[data-swreset]')) { S().sw1 = clone(DEFAULT_SETTINGS.sw1); S().sw2 = clone(DEFAULT_SETTINGS.sw2); learning = 0; draw(); toast('開關恢復預設：空白鍵、滑鼠左鍵／Enter、滑鼠右鍵'); }
+  });
+  m.addEventListener('change', e => { const el = e.target; if (!el.dataset || !el.dataset.key) return; if (el.type === 'checkbox') setVal(el.dataset.key, el.checked, 'b'); else if (el.type === 'range') setVal(el.dataset.key, el.value, 'n'); else setVal(el.dataset.key, el.value); });
+  m.addEventListener('input', e => { const el = e.target; if (el.type === 'range' && el.dataset.key) { S()[el.dataset.key] = +el.value; const o = el.parentElement.querySelector('output'); if (o) o.textContent = fmtv(el.dataset.fmt, +el.value); updatePill(); } });
+  draw();
+}
+
+/* ---------- 備份 ---------- */
+const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+function dataURLToBlob(u) { const i = u.indexOf(','); const mime = (u.slice(0, i).match(/data:([^;,]+)/) || [])[1] || 'application/octet-stream'; const bin = atob(u.slice(i + 1)); const arr = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j); return new Blob([arr], {type: mime}); }
+function mediaIds(list) { const set = new Set(); list.forEach(b => { if (b && b.cards) Object.values(b.cards).forEach(c => { if (c.photo) set.add(c.photo); if (c.audio) set.add(c.audio); }); }); return set; }
+async function exportBackup(btn) {
+  if (!DL && !standalone()) { initDL(); toast('這個畫面不能下載檔案'); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const media = {};
+    for (const id of mediaIds([board, baseline])) { const b = await Store.getMedia(id); if (b) media[id] = await blobToDataURL(b); }
+    const json = JSON.stringify({app: 'aac-board', v: 1, savedAt: today(), board, baseline, usage, media});
+    const blob = new Blob([json], {type: 'application/json'}), name = '溝通板備份 ' + today() + '.json';
+    if (DL) { await DL.save({filename: name, data: blob}); toast('備份已下載'); }
+    else {
+      const fn = 'aac-board-backup-' + today() + '.json'; let f = null; try { f = new File([blob], fn, {type: 'application/json'}); } catch (e) {}
+      if (IOS && f && navigator.canShare && navigator.canShare({files: [f]})) {
+        try { await navigator.share({files: [f]}); toast('備份好了'); return; } catch (e) { if (e && e.name === 'AbortError') { toast('沒有存備份'); return; } }
+      }
+      saveFileDirect(blob, fn); toast(IOS ? '已開始下載備份，請到「檔案」裡確認' : '已開始下載備份，請到「下載」資料夾確認', 4000);
+    }
+  } catch (e) {
+    const c = e && e.code;
+    toast(c === 'declined' ? '已取消下載' : c === 'host_unavailable' ? '這個 App 不能存檔，請用瀏覽器打開再下載' : '沒有下載成功，請再試一次');
+  } finally { if (btn) btn.disabled = false; }
+}
+// 匯入的檔案不一定是這個工具存的：數字、開關、顏色照格式整理，不合的用預設值
+const HEX = /^#[0-9a-f]{6}$/i;
+function tidyBoard(b) {
+  b = migrate(b); const st = clone(DEFAULT_SETTINGS);
+  Object.keys(st).forEach(k => {
+    const d = st[k], v = b.settings[k];
+    if (typeof d === 'number') { const n = Number(v); if (isFinite(n)) st[k] = k === 'rows' || k === 'cols' ? clamp(Math.round(n), 1, 12) : n; }
+    else if (typeof d === 'boolean') st[k] = !!v;
+    else if (typeof d === 'string') { if (typeof v === 'string' || typeof v === 'number') st[k] = String(v).slice(0, 200); }
+    else if (Array.isArray(v)) st[k] = v.filter(x => x && typeof x === 'object').slice(0, 4);
+  });
+  if (!/^\d{4}$/.test(st.pin)) st.pin = '1234';
+  b.settings = st; b.pages.forEach((p, i) => { if (!HEX.test(p.color)) p.color = COLORS[i % COLORS.length]; });
+  return b;
+}
+function tidyUsage(u) {
+  const out = {days: {}}, nums = o => { const r = {}; Object.entries(o || {}).forEach(([k, n]) => { if (+n > 0) r[k] = +n; }); return r; };
+  Object.entries(u.days).forEach(([d, x]) => { if (/^\d{4}-\d\d-\d\d$/.test(d) && x) out.days[d] = {n: +x.n || 0, modes: nums(x.modes), words: nums(x.words)}; });
+  return out;
+}
+const isBackup = o => !!o && o.app === 'aac-board' && !!o.board && Array.isArray(o.board.pages);
+async function applyBackup(o) {
+  if (!isBackup(o)) throw new Error('bad');
+  for (const [id, u] of Object.entries(o.media || {})) { const b = typeof u === 'string' ? dataURLToBlob(u) : u; if (b instanceof Blob) await Store.putMedia(id, b); }
+  urlCache.clear(); pushHist();
+  board = tidyBoard(o.board); baseline = o.baseline && Array.isArray(o.baseline.pages) ? tidyBoard(o.baseline) : null; if (o.usage && o.usage.days) { usage = tidyUsage(o.usage); Store.set('usage', usage); }
+  Store.set('baseline', baseline); curPage = 0; curScreen = 0; sentence = [];
+  closeModal(); commit(); clearTimeout(saveT); await Store.set('board', board);
+}
+function importBackup() {
+  pickFile('', null).then(async f => {
+    if (!f) return;
+    try { await applyBackup(JSON.parse(await (f.text ? f.text() : new Response(f).text()))); Count.use('匯入備份'); toast('備份已匯入'); }
+    catch (e) { toast('這個檔案不是溝通板備份'); }
+  });
+}
+
+/* ---------- 從舊的溝通板搬過來 ---------- */
+// 舊的那一頁在 Google 的框裡（*.googleusercontent.com）。它打開這一頁，再把版面傳過來；問過使用的人才放進來。
+function listenMove() {
+  if (!/[?&]move=1\b/.test(location.search)) return;
+  const from = window.opener; let done = false;
+  const missed = () => { if (done) return; done = true; try { history.replaceState(null, '', location.pathname); } catch (x) {} openModal('沒有接到舊的版面', '<p class="lead">請回到舊的溝通板，按「下載備份」。再到這裡，按右上角的鎖、輸入密碼（還沒改過就是 1234），按「設定」、「資料與安全」、「匯入備份」，選剛剛那個檔案。</p>', '<span class="sp"></span><button type="button" class="btn primary" data-close2>知道了</button>').focus(); };
+  if (!from) { missed(); return; }
+  setTimeout(missed, 20000);
+  addEventListener('message', e => {
+    if (done || e.source !== from || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    const o = e.data && e.data.aacMove; if (!isBackup(o)) return;
+    done = true; try { history.replaceState(null, '', location.pathname); } catch (x) {}
+    const cards = Object.keys(o.board.cards || {}).length, media = Object.keys(o.media || {}).length;
+    const m = openModal('把舊的版面搬過來？', '<p class="lead">找到「' + esc(String(o.board.name || '溝通板').slice(0, 30)) + '」：' + cards + ' 張圖卡' + (media ? '、' + media + ' 個照片或錄音' : '') + '。</p><p class="lead" style="margin-top:10px">' + (board.sample ? '放進來以後，就能在這裡繼續用。' : '這裡已經有做好的版面，放進來會換掉它。') + '</p>', '<button type="button" class="btn" data-close2>不要</button><span class="sp"></span><button type="button" class="btn primary" id="mvIn">放進來</button>');
+    $('#mvIn', m).addEventListener('click', async ev => {
+      ev.currentTarget.disabled = true;
+      try { await applyBackup(o); Count.use('搬來舊版面'); toast('搬好了，以後請從這裡打開', 4000); from.postMessage({aacDone: 1}, e.origin); }
+      catch (x) { closeModal(); toast('沒有搬成功，請改用「下載備份」和「匯入備份」', 5000); }
+    });
+    m.focus();
+  });
+  from.postMessage({aacReady: 1}, '*');
+}
+
+/* ---------- 評估帶入 ---------- */
+function qHTML(q, a) {
+  const head = '<span class="lab">' + esc(q.label) + ' <span class="ref">' + esc(q.ref) + '</span></span>';
+  if (q.type === 'text') return '<div class="field"><label class="lab" for="aq_' + q.k + '">' + esc(q.label) + ' <span class="ref">' + esc(q.ref) + '</span></label><input type="text" id="aq_' + q.k + '" data-qk="' + q.k + '" value="' + esc(a[q.k] || '') + '" placeholder="' + esc(q.ph || '') + '" autocomplete="off"></div>';
+  const cur = a[q.k];
+  return '<div class="field" data-q="' + q.k + '">' + head + '<div class="seg">' + q.opts.map(([v, l]) => { const on = q.type === 'multi' ? (cur || []).includes(v) : String(cur) === String(v); return '<button type="button" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; }).join('') + '</div>' + (q.note ? '<p class="note">' + esc(q.note) + '</p>' : '') + '</div>';
+}
+function planHTML(a) {
+  const b = buildBoard(a, board.settings), s = b.settings;
+  const acc = s.access === 'touch' ? '觸控' + (s.touchHold ? '（按住 ' + s.touchHold / 1000 + ' 秒才算）' : '') : s.access === 'dwell' ? '停留選取 ' + (s.dwellMs / 1000).toFixed(1) + ' 秒（眼控、頭控）' : '開關掃描：' + s.scanSwitches + ' 個開關、' + (s.scanPattern === 'rowcol' ? '先選排再選格' : '一格一格') + (s.cueBeep ? '、嗶聲' : '') + (s.cueVoice ? '、念出字' : '');
+  const disp = [s.showSymbol ? '圖片' : '', s.showLabel ? '文字' : '', s.showZhuyin ? '注音' : ''].filter(Boolean).join('＋');
+  const need = Object.values(b.cards).filter(c => c.needPhoto).length;
+  return '<b>會產生這樣的版面</b><ul><li>每頁 ' + (s.rows * s.cols) + ' 格（' + s.rows + ' 排 × ' + s.cols + ' 格），間距' + ({s: '小', m: '中', l: '大'})[s.gap] + '</li><li>操作：' + acc + '</li><li>顯示：' + disp + '</li><li>句子列：' + (s.sentenceBar ? '開' : '關') + (s.yesNo ? '；要／不要大按鍵：開' : '') + '</li><li>頁面：' + b.pages.map(p => esc(p.name) + '（' + p.cards.length + '）').join('、') + '</li>' + (need ? '<li>' + need + ' 張標成「待拍照」，請家人換成真實照片</li>' : '') + '</ul>';
+}
+function openAssess() {
+  const a = Object.assign(clone(DEFAULT_ANS), board.assessment ? clone(board.assessment) : {});
+  const m = openModal('評估帶入：依 12 號報告書產生第一版版面', '<p class="note" style="margin-top:0">勾選評估結果，系統會換算成格數、操作方式和詞彙頁面。藍色編號對應溝通輔具評估報告書（格式編號 12）的欄位；「補問」是報告書沒有、但做版面需要的資料。</p><div id="aq"></div><div class="plan" id="aplan"></div>', '<span class="sp"></span><button type="button" class="btn" data-close2>取消</button><button type="button" class="btn primary" id="agen">產生第一版版面</button>');
+  const draw = () => { $('#aq', m).innerHTML = AQ.filter(q => !q.show || q.show(a)).map(q => qHTML(q, a)).join(''); $('#aplan', m).innerHTML = planHTML(a); };
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-q] [data-v]'); if (!b) return;
+    const q = AQ.find(x => x.k === b.closest('[data-q]').dataset.q); let v = b.dataset.v; if (q.num) v = +v;
+    if (q.type === 'multi') { const arr = a[q.k] || (a[q.k] = []); const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); } else a[q.k] = v;
+    draw();
+  });
+  m.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.qk; if (k) { a[k] = e.target.value; $('#aplan', m).innerHTML = planHTML(a); } });
+  arm($('#agen', m), '確定取代目前版面？', () => {
+    pushHist(); const prevSet = board.settings;
+    board = buildBoard(a, prevSet); baseline = clone(board); baseline.savedAt = today(); Store.set('baseline', baseline);
+    curPage = 0; curScreen = 0; sentence = []; closeModal(); commit(); Count.use('評估帶入'); toast('已產生第一版版面，也存成治療師版本');
+  });
+  draw();
+}
+
+/* ---------- 啟動 ---------- */
+async function gc() { try { const keep = mediaIds([board, baseline]); const keys = await Store.mediaKeys(); for (const k of keys) if (!keep.has(k)) await Store.delMedia(k); } catch (e) {} }
+(async () => {
+  await Store.open();
+  let b = null; try { b = await Store.get('board'); } catch (e) { b = null; }
+  board = b && b.pages ? migrate(b) : sampleBoard();
+  try { baseline = (await Store.get('baseline')) || null; usage = (await Store.get('usage')) || {days: {}}; } catch (e) {}
+  if (!usage || !usage.days) usage = {days: {}};
+  render();
+  if (!b) Store.set('board', board);
+  if (!Store.ok) toast('這個瀏覽器不能保存資料，關掉後就會消失', 4500);
+  gc();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  window.__aacReady = true;
+  armOpen(); listenMove();
+})();
+}
+</script>
+</body>
+</html>
