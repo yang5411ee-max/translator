@@ -42,7 +42,7 @@ https://yang5411ee-max.github.io/translator/aac/ 。點圖卡就會說話的溝�
 - 開過一次之後沒有網路也能用（`sw.js`；改了檔案清單才需要換 `CACHE` 名稱）。
 - 2026-12-28 從 Google Apps Script 搬過來（那邊是放在別家網站的框裡，iPhone 不留資料）。舊連結會請人改用這裡；在舊的那邊做過版面的人，按「搬過去」會打開 `aac/?move=1`，問過才放進來。
 - 匿名計算使用次數，設定裡可以關掉；做法見 `usage-count/`。
-- 檔案：`index.html`（全部程式）、`sw.js`、`manifest.json`、圖示。
+- 檔案：`index.html`（全部程式）、`sw.js`、`manifest.json`、圖示；`qr.png` 是這個網址的 QR Code（給官網和傳單用，內容是 `aac/?openExternalBrowser=1`，在 LINE 裡打開會自動改用瀏覽器）。
 
 ## usage-count/：匿名使用次數
 
