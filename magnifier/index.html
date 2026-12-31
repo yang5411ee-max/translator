@@ -267,7 +267,7 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 1.7　新北市輔具資源中心</p>
+  <p class="fine ver">擴視機 1.8　新北市輔具資源中心</p>
 </section>
 
 <section id="reader" hidden aria-labelledby="rdT">
@@ -1271,9 +1271,11 @@ function fillA2hs(){
     return;
   }
   if(IOS){
-    const where=/CriOS|FxiOS|EdgiOS/.test(UA)?'網址列右邊':'螢幕最下面中間';
-    box.innerHTML=`<ol class="steps"><li><span>按${where}的「分享」${SHARE_SVG}</span></li><li><span>往下滑，按「加入主畫面」${PLUS_SVG}</span></li><li><span>按右上角的「加入」</span></li></ol>`;
-    a2hsText=`第一步，按${where}的分享，是一個方框加向上的箭頭。第二步，往下滑，按加入主畫面。第三步，按右上角的加入。`;
+    // Safari has moved the share button between versions: bottom middle up to iOS 18, behind the three dots at the bottom right from iOS 26
+    const other=/CriOS|FxiOS|EdgiOS/.test(UA),where=other?'網址列右邊':'螢幕下面';
+    const hint=other?'':'<small>找不到的話，先按右下角的三個點</small>';
+    box.innerHTML=`<ol class="steps"><li><span>按${where}的「分享」${SHARE_SVG}${hint}</span></li><li><span>往下滑，按「加入主畫面」${PLUS_SVG}</span></li><li><span>按右上角的「加入」</span></li></ol>`;
+    a2hsText=`第一步，按${where}的分享，是一個方框加向上的箭頭。${other?'':'找不到的話，先按右下角的三個點，再按分享。'}第二步，往下滑，按加入主畫面。第三步，按右上角的加入。`;
   }else if(ANDROID){
     // Chrome's wording has changed over the years: 加到主畫面, 安裝應用程式, and now 安裝並建立捷徑, well down the menu
     box.innerHTML=`<ol class="steps"><li><span>按右上角的三個點 ${DOTS_SVG}</span></li><li><span>往下滑，按「安裝並建立捷徑」<small>有的手機寫的是「加到主畫面」</small></span></li><li><span>按「安裝」</span></li></ol>`;
