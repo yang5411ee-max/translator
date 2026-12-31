@@ -12,4 +12,4 @@
 
 配音：vidIQ 的 vidiq_voiceover_generate，`scriptLines` 一次送 31 句，聲音 Anna Su（voiceId `9lHjugDhwqoxA5MhX0az`，台灣國語女聲），一次 14 點。回傳每一句的 `startSeconds` 存成 `starts.json`，整段 MP3 存成 `voice.mp3`。
 
-影片檔和截圖沒有放進倉庫。
+三支影片檔：`magnifier-tutorial-1-install.mp4`、`magnifier-tutorial-2-zoom-colour.mp4`、`magnifier-tutorial-3-read-aloud.mp4`。截圖沒有放進倉庫。
