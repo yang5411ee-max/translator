@@ -18,7 +18,7 @@
 
 https://yang5411ee-max.github.io/translator/english/ 。像打電動一樣練英文會話的網頁：從街頭表演一路闖關到國外巡演（對話關、主持念稿關），另有練唱打分。用 Google Gemini 聽、回話、評分；金鑰用 #g= 帶進來或在設定裡貼上，只存在瀏覽器，不在這個倉庫裡。進度只存在那支手機。
 
-## magnifier/：擴視機（試用版）
+## magnifier/：擴視機
 
 https://yang5411ee-max.github.io/translator/magnifier/ 。給低視能長輩與視障者用的電子放大鏡網頁：用手機或平板的鏡頭把字放大、換成高對比配色。
 
