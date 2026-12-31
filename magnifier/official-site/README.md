@@ -11,3 +11,10 @@
 - 2026年12月31日 上線。官網後台的做法（TinyMCE 4、傳圖的方式）寫在專案文件「我想說溝通板」。
 - 要改官網的字：到後台改，改完把 `page-body.html` 也改成一樣的。
 - 橫幅和內文裡的 QR Code 都是 `https://yang5411ee-max.github.io/translator/magnifier/?openExternalBrowser=1`。
+
+## 教學影片（2026年12月31日 放上「瞭輔具」YouTube，公開）
+1. 幫家人裝好擴視機 https://www.youtube.com/watch?v=PYxfCfDkARI
+2. 把字放大、換顏色 https://www.youtube.com/watch?v=zSIs9cUdwhI
+3. 把字唸出來 https://www.youtube.com/watch?v=9RmRZ2V-j98
+
+官網那一頁的「看影片學怎麼用」放的就是這三支（`video-section.html` 是那一段，已經併進 `page-body.html`）。影片怎麼做的見 `video/README.md`。
