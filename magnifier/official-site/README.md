@@ -18,3 +18,10 @@
 3. 把字唸出來 https://www.youtube.com/watch?v=9RmRZ2V-j98
 
 官網那一頁的「看影片學怎麼用」放的就是這三支（`video-section.html` 是那一段，已經併進 `page-body.html`）。影片怎麼做的見 `video/README.md`。
+
+## 臉書粉絲團（2027年1月1日 發了三則，各配一支教學影片，臉書當成 Reels）
+1. https://www.facebook.com/reel/29802193092776132
+2. https://www.facebook.com/reel/30253905330881967
+3. https://www.facebook.com/reel/1729805375212974
+
+粉絲團「新北市輔具資源中心」已經連到 vidIQ，之後可以直接從那裡發文。
