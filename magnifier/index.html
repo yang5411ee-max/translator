@@ -159,6 +159,13 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
 .steps small{display:block;font-size:20px;font-weight:700;margin-top:2px}
 #vhelp .in{gap:14px}#vhelp .steps{gap:10px}#vhelp .steps li{font-size:23px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Feedback page: one tap sends; the text box is for people who want to say more */
+#fb .in{gap:14px}#fb .stack .btn{width:100%;text-align:center}
+#fb label{font-size:23px;font-weight:800}
+#fbText{width:100%;min-height:150px;padding:12px 14px;border:3px solid #fff;border-radius:16px;background:#000;color:#fff;font-family:inherit;font-size:26px;font-weight:700;line-height:1.4;user-select:text;-webkit-user-select:text}
+#fbText:focus{outline:4px solid var(--signal);outline-offset:2px}
+#fbMsg:empty{display:none}#fbMsg{color:var(--signal)}
+#fb .fine{padding-top:0}
 @media (max-height:720px){   /* small phones: keep the how-to page and its button on one screen */
   #coach{padding-top:calc(10px + var(--sat));padding-bottom:calc(10px + var(--sab))}
   #coach .in{gap:10px}#coach h2{font-size:30px}
@@ -261,13 +268,14 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
   <div class="row" id="rowVib"><div class="line2"><h3>震動</h3><button id="tVib" class="btn sw" role="switch" aria-checked="true">開</button></div></div>
   <div class="row"><div class="line2"><h3 id="hCount">匿名計算次數</h3><button id="tCount" class="btn sw" role="switch" aria-checked="true" aria-labelledby="hCount">開</button></div>
     <p style="margin:10px 0 0">只算打開幾次、用了哪些功能，讓我們知道有多少人在用。不會傳畫面、照片和文字，也不知道你是誰。</p></div>
+  <div class="row"><h3>給我們建議</h3><p>哪裡不好用、想要什麼功能，告訴我們。</p><button id="bFb" class="btn" style="width:100%">給建議</button></div>
   <div class="row stack">
     <button id="bHelp" class="btn">怎麼用</button>
     <button id="bA2hs" class="btn">加到主畫面的教學</button>
     <button id="bReset" class="btn">全部還原成原本的設定</button>
   </div>
   <p class="fine">畫面只在這支手機裡處理，不會上傳。只有按「分享」的時候，照片才會交給你自己選的 App。</p>
-  <p class="fine ver">擴視機 1.8　新北市輔具資源中心</p>
+  <p class="fine ver" id="ver">擴視機 1.9　新北市輔具資源中心</p>
 </section>
 
 <section id="reader" hidden aria-labelledby="rdT">
@@ -339,6 +347,28 @@ h1{font-size:clamp(58px,19vw,104px);font-weight:900;line-height:1.05;letter-spac
     <p>擴視機用的是這支手機自己的聲音，唸的內容不會傳出去。聲音要到手機的設定裡換。</p>
     <div id="vhelpBody" class="stack"></div>
     <div class="two"><button id="vhelpRead" class="btn">唸給我聽</button><button id="vhelpClose" class="btn primary" style="min-height:64px;font-size:26px">關閉</button></div>
+  </div>
+</section>
+
+<section id="fb" class="page" hidden aria-labelledby="t5">
+  <div class="in">
+    <h2 id="t5">給我們建議</h2>
+    <div id="fbAsk" class="stack">
+      <p class="lead">用起來怎麼樣？按一個最接近的，按了就送出。</p>
+      <button class="btn" data-fb="很好用">很好用</button>
+      <button class="btn" data-fb="看不清楚">看不清楚</button>
+      <button class="btn" data-fb="唸出來認錯字">唸出來認錯字</button>
+      <button class="btn" data-fb="不知道怎麼用">不知道怎麼用</button>
+      <button class="btn" id="fbOwn">我想自己說</button>
+    </div>
+    <p id="fbMsg" class="lead" role="status" aria-live="polite"></p>
+    <div id="fbMore" class="stack" hidden>
+      <label for="fbText" id="fbLab">想多說一點嗎？可以按鍵盤上的麥克風，用說的。</label>
+      <textarea id="fbText" maxlength="500" rows="4" autocomplete="off"></textarea>
+      <button id="fbSend" class="btn primary">送出這段話</button>
+    </div>
+    <p class="fine">不用寫姓名和電話。送出的只有：你按的選項、你寫的字、擴視機的版本、手機的種類。不會送畫面和照片。我們沒辦法回覆；需要有人回答，請打輔具中心 <span style="white-space:nowrap">(02) 8286-7045</span>。</p>
+    <div class="two"><button id="fbRead" class="btn">唸給我聽</button><button id="fbClose" class="btn primary" style="min-height:64px;font-size:26px">關閉</button></div>
   </div>
 </section>
 
@@ -458,6 +488,51 @@ function makeCount(tool, key) {
   };
 }
 const Count=makeCount('擴視機','kuoshiji.count.v1');
+
+/* ---------- 給建議（共用程式：feedback/feedback.js，改這裡要一起改每個工具裡的那一份） ----------
+   只有使用者自己按下去才送。送：工具名稱、版本、裝置的種類（例如「Android 手機・Chrome」）、按了哪個選項、自己寫的字、這一則的編號。
+   不送：畫面、照片、錄音、圖卡，也不送匿名計數用的裝置編號，所以跟使用次數對不起來；不帶任何帳號。
+   沒有網路就不送，也不替使用者把字留在裝置裡。每台裝置一天最多 12 則。 */
+function makeFeedback(tool, version, key) {
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe2UUrBFSZHAYRv9l33rOrsLdpHlYNi3NV_1pzlDorJ5_73Kw/formResponse';
+  const MAX_DAY = 12, MAX_TEXT = 500, ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ABC[x & 31]).join('');
+  const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  let mem = {d: '', n: 0};                  // 今天送了幾則；瀏覽器不能存資料時，只在這次打開期間算
+  const load = () => {
+    try { const s = JSON.parse(localStorage.getItem(key) || 'null'); if (s && typeof s === 'object' && typeof s.d === 'string' && s.n >= 0) mem = {d: s.d, n: +s.n || 0}; } catch (e) {}
+    if (mem.d !== today()) mem = {d: today(), n: 0};
+    return mem;
+  };
+  const bump = () => { load(); mem.n++; try { localStorage.setItem(key, JSON.stringify(mem)); } catch (e) {} };
+  function device() {                       // 只分到「哪一種裝置、哪一種瀏覽器」，不含型號和版本
+    const ua = navigator.userAgent, pad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const kind = pad ? 'iPad' : /iPhone|iPod/.test(ua) ? 'iPhone' : /Android/i.test(ua) ? (/Mobile/i.test(ua) ? 'Android 手機' : 'Android 平板')
+      : /Windows/i.test(ua) ? 'Windows 電腦' : /Macintosh/i.test(ua) ? 'Mac 電腦' : /CrOS/.test(ua) ? 'Chromebook' : '其他裝置';
+    const app = /\bLine\//i.test(ua) ? 'LINE 裡面' : /FBAN|FBAV|Instagram/i.test(ua) ? '臉書或 IG 裡面' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet'
+      : /EdgA?\/|EdgiOS/i.test(ua) ? 'Edge' : /Firefox|FxiOS/i.test(ua) ? 'Firefox' : /CriOS|Chrome\//i.test(ua) ? 'Chrome' : /Safari\//i.test(ua) ? 'Safari' : '其他瀏覽器';
+    let home = false; try { home = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+    return kind + '・' + app + (home ? '・從主畫面打開' : '');
+  }
+  // 開頭是 = + - @ 的字，前面加一個冒號，免得試算表把它當成公式
+  const clean = (t, max) => { t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, max); return /^[=+\-@]/.test(t) ? '：' + t : t; };
+  // 回傳 'ok'、'offline'（沒有網路，沒送）、'limit'（今天太多則，沒送）、'empty'（沒有內容）
+  async function send(pick, text, id) {
+    pick = clean(pick, 40); text = clean(text, MAX_TEXT);
+    if (!pick && !text) return 'empty';
+    if (load().n >= MAX_DAY) return 'limit';
+    if (navigator.onLine === false) return 'offline';
+    const body = new URLSearchParams({
+      'entry.1580314493': tool, 'entry.63884880': version, 'entry.412178217': device(),
+      'entry.1784807940': pick, 'entry.1321393407': text, 'entry.893974059': String(id || '')
+    });
+    try { await fetch(FORM, {method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true, body}); } catch (e) { return 'offline'; }
+    bump(); return 'ok';
+  }
+  return {send, id: () => rnd(8), left: () => Math.max(0, MAX_DAY - load().n), MAX_TEXT};
+}
+const VERSION='1.9';
+const Feedback=makeFeedback('擴視機',VERSION,'kuoshiji.fb.v1');
 
 /* ---------- runtime state ---------- */
 const video=$('cam'),stage=$('stage'),cv=$('gl');
@@ -917,6 +992,7 @@ $('zin').addEventListener('click',()=>zoomStep(1));$('zout').addEventListener('c
 addEventListener('keydown',e=>{
   if(!st.started||e.ctrlKey||e.metaKey||e.altKey)return;
   if(!$('reader').hidden&&e.key!=='Escape')return;
+  if(!$('fb').hidden){if(e.key==='Escape')closeFb();return}
   const t=e.target;if(t&&t.closest&&t.closest('button,input,select,textarea')&&(e.key===' '||e.key==='Enter'))return;
   const k=e.key;
   if(k==='+'||k==='='||k==='ArrowUp'){zoomStep(1);e.preventDefault()}
@@ -1313,8 +1389,47 @@ $('bVoiceHelp').addEventListener('click',showVhelp);
 $('vhelpRead').addEventListener('click',()=>speak('換一個好聽的聲音。擴視機用的是這支手機自己的聲音，要在手機的設定裡換。'+vhelpText,true));
 $('vhelpClose').addEventListener('click',()=>{hush();$('vhelp').hidden=true});
 
+/* ---------- feedback: one tap sends a choice; whoever wants to say more can type or dictate a line ---------- */
+const FB_NOTE='不用寫姓名和電話。送出的只有你按的選項、你寫的字、擴視機的版本和手機的種類，不會送畫面和照片。我們沒辦法回覆。需要有人回答，請打輔具中心，電話是 0 2、8 2 8 6、7 0 4 5。';
+const FB_FAIL={offline:'現在沒有網路，沒有送出。有網路的時候再按一次。',limit:'今天收到很多了，謝謝你。明天再告訴我們。',empty:'還沒有寫字。'};
+let fbId='',fbPick='',fbBusy=false;
+function fbSay(t){$('fbMsg').textContent=t;speak(t)}
+function showFb(){
+  closeSheet();hush();fbId=Feedback.id();fbPick='';fbBusy=false;
+  $('fbAsk').hidden=false;$('fbMore').hidden=true;$('fbMsg').textContent='';$('fbText').value='';
+  $('fb').hidden=false;$('fb').scrollTop=0;$('fbClose').focus({preventScroll:true});
+  speak('給我們建議。用起來怎麼樣？按一個最接近的，按了就送出。');
+}
+function closeFb(){if($('fb').hidden)return;hush();$('fbText').blur();$('fb').hidden=true}
+async function fbTap(pick){
+  if(fbBusy)return;fbBusy=true;
+  const r=await Feedback.send(pick,'',fbId);fbBusy=false;
+  if(r!=='ok'){fbSay(FB_FAIL[r]||FB_FAIL.offline);return}
+  fbPick=pick;Count.use('給建議');vib(12);
+  $('fbAsk').hidden=true;$('fbMore').hidden=false;$('fbLab').textContent='想多說一點嗎？可以按鍵盤上的麥克風，用說的。';
+  fbSay('收到了：'+pick+'。謝謝你。');
+}
+$('fbAsk').addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b)fbTap(b.dataset.fb)});
+$('fbOwn').addEventListener('click',()=>{
+  fbPick='';$('fbAsk').hidden=true;$('fbMore').hidden=false;$('fbMsg').textContent='';
+  $('fbLab').textContent='想說什麼？可以按鍵盤上的麥克風，用說的。';speak('想說什麼？可以按鍵盤上的麥克風，用說的。');$('fbText').focus();
+});
+$('fbSend').addEventListener('click',async()=>{
+  if(fbBusy)return;const t=$('fbText').value.trim();if(!t){fbSay(FB_FAIL.empty);return}
+  fbBusy=true;const r=await Feedback.send(fbPick?'補充：'+fbPick:'自己寫',t,fbId);fbBusy=false;
+  if(r!=='ok'){fbSay(FB_FAIL[r]||FB_FAIL.offline);return}
+  if(!fbPick)Count.use('給建議');vib(12);
+  $('fbText').blur();$('fbText').value='';$('fbMore').hidden=true;fbSay('收到了，謝謝你。');$('fbClose').focus({preventScroll:true});
+});
+$('fbRead').addEventListener('click',()=>{
+  const ask=!$('fbAsk').hidden,more=!$('fbMore').hidden;
+  speak((ask?'給我們建議。用起來怎麼樣？按一個最接近的，按了就送出。有五個按鈕：很好用，看不清楚，唸出來認錯字，不知道怎麼用，我想自己說。':$('fbMsg').textContent+(more?$('fbLab').textContent:''))+FB_NOTE,true);
+});
+$('fbClose').addEventListener('click',closeFb);
+$('bFb').addEventListener('click',showFb);
+
 /* ---------- boot ---------- */
-buildSwatches();ui();
+buildSwatches();ui();$('ver').textContent='擴視機 '+VERSION+'　新北市輔具資源中心';
 if(INAPP)$('inApp').hidden=false;
 new ResizeObserver(fit).observe(stage);
 addEventListener('orientationchange',()=>setTimeout(fit,250));

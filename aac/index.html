@@ -127,6 +127,9 @@ body.editing #top,body.editing #hint{display:none}
 .seg button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:700 15px/1.2 var(--font);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
 input[type=text],input[type=search],input[type=tel],select{width:100%;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 16px var(--font)}
+textarea{display:block;width:100%;min-height:130px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 17px/1.55 var(--font);resize:vertical}
+.fbpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 0}.fbpick .btn{min-height:60px;font-size:18px;white-space:normal}
+#fbMsg{margin:14px 0 0;font-weight:700;color:var(--good)}#fbMsg:empty{display:none}#fbMsg.bad{color:var(--bad)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font:700 16px/1.3 var(--font);cursor:pointer}
 .tog input{width:24px;height:24px;flex:0 0 auto;accent-color:var(--accent)}
@@ -197,6 +200,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <button type="button" class="btn" data-ed="pages">頁面</button>
     <button type="button" class="btn" data-ed="assess">評估帶入</button>
     <button type="button" class="btn" data-ed="settings">設定</button>
+    <button type="button" class="btn" data-ed="feedback">給建議</button>
     <button type="button" class="btn" data-ed="undo" id="undoBtn">復原</button>
     <button type="button" class="btn primary" data-ed="done">完成</button>
     <p class="eb-sub">點卡片可以修改，點「＋」新增。改錯了按「復原」。</p>
@@ -791,6 +795,83 @@ function makeCount(tool, key) {
   };
 }
 const Count = makeCount('溝通板', 'aac.count.v1');
+
+/* ---------- 給建議（共用程式：feedback/feedback.js，改這裡要一起改每個工具裡的那一份） ----------
+   只有使用者自己按下去才送。送：工具名稱、版本、裝置的種類（例如「Android 手機・Chrome」）、按了哪個選項、自己寫的字、這一則的編號。
+   不送：畫面、照片、錄音、圖卡，也不送匿名計數用的裝置編號，所以跟使用次數對不起來；不帶任何帳號。
+   沒有網路就不送，也不替使用者把字留在裝置裡。每台裝置一天最多 12 則。 */
+function makeFeedback(tool, version, key) {
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe2UUrBFSZHAYRv9l33rOrsLdpHlYNi3NV_1pzlDorJ5_73Kw/formResponse';
+  const MAX_DAY = 12, MAX_TEXT = 500, ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ABC[x & 31]).join('');
+  const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  let mem = {d: '', n: 0};                  // 今天送了幾則；瀏覽器不能存資料時，只在這次打開期間算
+  const load = () => {
+    try { const s = JSON.parse(localStorage.getItem(key) || 'null'); if (s && typeof s === 'object' && typeof s.d === 'string' && s.n >= 0) mem = {d: s.d, n: +s.n || 0}; } catch (e) {}
+    if (mem.d !== today()) mem = {d: today(), n: 0};
+    return mem;
+  };
+  const bump = () => { load(); mem.n++; try { localStorage.setItem(key, JSON.stringify(mem)); } catch (e) {} };
+  function device() {                       // 只分到「哪一種裝置、哪一種瀏覽器」，不含型號和版本
+    const ua = navigator.userAgent, pad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const kind = pad ? 'iPad' : /iPhone|iPod/.test(ua) ? 'iPhone' : /Android/i.test(ua) ? (/Mobile/i.test(ua) ? 'Android 手機' : 'Android 平板')
+      : /Windows/i.test(ua) ? 'Windows 電腦' : /Macintosh/i.test(ua) ? 'Mac 電腦' : /CrOS/.test(ua) ? 'Chromebook' : '其他裝置';
+    const app = /\bLine\//i.test(ua) ? 'LINE 裡面' : /FBAN|FBAV|Instagram/i.test(ua) ? '臉書或 IG 裡面' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet'
+      : /EdgA?\/|EdgiOS/i.test(ua) ? 'Edge' : /Firefox|FxiOS/i.test(ua) ? 'Firefox' : /CriOS|Chrome\//i.test(ua) ? 'Chrome' : /Safari\//i.test(ua) ? 'Safari' : '其他瀏覽器';
+    let home = false; try { home = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+    return kind + '・' + app + (home ? '・從主畫面打開' : '');
+  }
+  // 開頭是 = + - @ 的字，前面加一個冒號，免得試算表把它當成公式
+  const clean = (t, max) => { t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, max); return /^[=+\-@]/.test(t) ? '：' + t : t; };
+  // 回傳 'ok'、'offline'（沒有網路，沒送）、'limit'（今天太多則，沒送）、'empty'（沒有內容）
+  async function send(pick, text, id) {
+    pick = clean(pick, 40); text = clean(text, MAX_TEXT);
+    if (!pick && !text) return 'empty';
+    if (load().n >= MAX_DAY) return 'limit';
+    if (navigator.onLine === false) return 'offline';
+    const body = new URLSearchParams({
+      'entry.1580314493': tool, 'entry.63884880': version, 'entry.412178217': device(),
+      'entry.1784807940': pick, 'entry.1321393407': text, 'entry.893974059': String(id || '')
+    });
+    try { await fetch(FORM, {method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true, body}); } catch (e) { return 'offline'; }
+    bump(); return 'ok';
+  }
+  return {send, id: () => rnd(8), left: () => Math.max(0, MAX_DAY - load().n), MAX_TEXT};
+}
+const BUILD = '2027-01-02';                 // 給建議時一起送，才知道是哪一版的問題；改版時改這個日期
+const Feedback = makeFeedback('溝通板', BUILD, 'aac.fb.v1');
+const FB_FAIL = {offline: '現在沒有網路，沒有送出。有網路的時候再按一次。', limit: '今天收到很多了，謝謝你。明天再告訴我們。', empty: '還沒有寫字。'};
+function openFeedback() {
+  const id = Feedback.id(); let pick = '', busy = false;
+  const m = openModal('給我們建議',
+    '<div id="fbAsk"><p class="lead">用起來怎麼樣？按一個最接近的，按了就送出。</p><div class="fbpick">' +
+    ['很好用', '圖卡不夠用', '不會設定', '聲音不好聽'].map(x => '<button type="button" class="btn" data-fb="' + x + '">' + x + '</button>').join('') +
+    '<button type="button" class="btn" id="fbOwn">我想自己說</button></div></div>' +
+    '<p class="lead" id="fbMsg" role="status" aria-live="polite"></p>' +
+    '<div id="fbMore" hidden style="margin-top:14px"><label class="lab" for="fbText" id="fbLab"></label><textarea id="fbText" maxlength="500" rows="4" autocomplete="off"></textarea><div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="fbSend">送出這段話</button></div></div>' +
+    '<p class="note" style="margin-top:18px">不用寫姓名和電話，也請不要寫孩子或個案的名字。送出的只有：你按的選項、你寫的字、裝置的種類。不會送圖卡、照片、錄音和說了什麼。我們沒辦法回覆；需要有人回答，請打輔具中心 <span style="white-space:nowrap">(02) 8286-7045</span>。</p>',
+    '<button type="button" class="btn primary" data-close2>關閉</button>');
+  const msg = (t, bad) => { const e = $('#fbMsg', m); e.textContent = t; e.classList.toggle('bad', !!bad); };
+  const more = lab => { $('#fbAsk', m).hidden = true; $('#fbMore', m).hidden = false; $('#fbLab', m).textContent = lab; };
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-fb]');
+    if (b) {
+      if (busy) return; busy = true; const r = await Feedback.send(b.dataset.fb, '', id); busy = false;
+      if (r !== 'ok') { msg(FB_FAIL[r] || FB_FAIL.offline, true); return; }
+      pick = b.dataset.fb; Count.use('給建議'); more('想多說一點嗎？可以按鍵盤上的麥克風，用說的。'); msg('收到了：' + pick + '。謝謝你。');
+      return;
+    }
+    if (e.target.closest('#fbOwn')) { pick = ''; more('想說什麼？可以按鍵盤上的麥克風，用說的。'); msg(''); $('#fbText', m).focus(); return; }
+    if (e.target.closest('#fbSend')) {
+      if (busy) return; const t = $('#fbText', m).value.trim(); if (!t) { msg(FB_FAIL.empty, true); return; }
+      busy = true; const r = await Feedback.send(pick ? '補充：' + pick : '自己寫', t, id); busy = false;
+      if (r !== 'ok') { msg(FB_FAIL[r] || FB_FAIL.offline, true); return; }
+      if (!pick) Count.use('給建議');
+      $('#fbMore', m).hidden = true; msg('收到了，謝謝你。');
+    }
+  });
+  m.focus();
+}
 let opened = false, openT = 0;
 function countOpen() { if (opened) return; opened = true; clearTimeout(openT); Count.open(); if (STANDALONE) Count.use('從主畫面打開'); }      // 停留 5 秒，或真的點了圖卡，才算一次使用
 function armOpen() { clearTimeout(openT); if (!opened && document.visibilityState === 'visible') openT = setTimeout(countOpen, 5000); }
@@ -1041,6 +1122,7 @@ function edAction(a) {
   if (a === 'pages') return openPages();
   if (a === 'assess') return openAssess();
   if (a === 'settings') return openSettings('look');
+  if (a === 'feedback') return openFeedback();
 }
 function trimPage(p) { while (p.cards.length && p.cards[p.cards.length - 1] == null) p.cards.pop(); }
 function arm(btn, text, fn) {
