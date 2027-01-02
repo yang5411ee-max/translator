@@ -134,6 +134,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .rng input{flex:1;min-height:44px;accent-color:var(--accent)}
 .rng output{font:700 16px var(--font);min-width:64px;text-align:right;white-space:nowrap}
 .note{margin:6px 0 0;font:500 14px/1.55 var(--font);color:var(--muted)}
+.tipbox{margin:0 0 20px;padding:14px 16px;border-radius:14px;background:var(--chip);border-left:6px solid var(--accent);font:500 15px/1.6 var(--font);color:var(--ink)}
+.tipbox b{display:block;font:900 16px/1.4 var(--font);margin:0 0 6px}
+.tipbox ol{margin:0;padding-left:1.4em}
+.tipbox li{margin:0 0 4px}
+.tipbox p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .sect{font:900 18px/1.3 var(--font);margin:24px 0 12px;padding-top:16px;border-top:2px solid var(--line)}
 .sect:first-child{margin-top:0;padding-top:0;border-top:0}
 .stp{display:inline-flex;align-items:center;gap:8px;margin-right:14px}
@@ -234,6 +239,12 @@ const SAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // 蘋果：在瀏覽器裡做的，超過七天沒用會被清掉；主畫面那一個不會，但兩邊是分開存的。LINE、FB、IG 裡面打開的也是另外存。
 const UA = navigator.userAgent;
 const IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// iPhone、iPad 用前鏡頭眼控：要先打開系統的「眼球追蹤」，溝通板選「觸控」（2027-01-02 主任試用時發現一般人不知道要先打開）
+const EYE_TIP = '<div class="tipbox" role="note"><b>用 iPad、iPhone 的鏡頭，看著就能點</b><ol>'
+  + '<li>先打開系統的眼球追蹤：到「設定」→「輔助使用」→「眼球追蹤」打開，照畫面看一圈做校正（iPadOS／iOS 18 以上，iPhone 12 以後的手機）。</li>'
+  + '<li>這裡選「觸控」。眼睛停在圖卡上一下，iPad 就會幫你點。</li>'
+  + '<li>iPad 要放穩，離臉大約 45 公分；常常選錯，就把每頁的格子調少一點、大一點。</li></ol>'
+  + '<p>「停留選取」是給眼動儀、頭控滑鼠用的。Android 可用「切換控制功能」裡的「相機外接切換裝置」，把向左看、向右看當成開關，一樣選「觸控」。需要更準確的眼控，請洽輔具中心評估眼動儀。</p></div>';
 const ANDROID = /Android/.test(UA);
 const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const INAPP = /\bLine\//i.test(UA) ? 'line' : /FBAN|FBAV|Instagram/i.test(UA) ? 'fb' : '';
@@ -488,6 +499,8 @@ function buildBoard(a, prev) {
   const cues = a.cues || [];
   if (a.tech === 'scan' || a.body === 'foot' || a.body === 'other') {
     s.access = 'scan'; s.scanSwitches = +a.switches === 2 ? 2 : 1; s.scanPattern = N >= 16 ? 'rowcol' : 'linear'; s.cueBeep = cues.includes('beep'); s.cueVoice = cues.includes('voice'); s.scanSpeed = 1500;
+  } else if (a.body === 'eye' && IOS) {
+    s.access = 'touch';          // iPhone、iPad：系統的眼球追蹤停一下就會點，溝通板用觸控
   } else if (a.body === 'eye' || a.body === 'head') {
     s.access = 'dwell'; s.dwellMs = a.body === 'eye' ? 1200 : 1500; s.dwellConfirm = 'dwell';
   } else s.access = 'touch';
@@ -495,6 +508,7 @@ function buildBoard(a, prev) {
   s.touchHold = a.accuracy === 'poor' ? 300 : 0;
   s.touchDebounce = a.accuracy === 'poor' ? 700 : a.accuracy === 'good' ? 250 : 400;
   if (s.access === 'dwell' && a.accuracy === 'poor') s.dwellMs += 300;
+  if (a.body === 'eye' && IOS) { s.touchHold = 0; s.touchDebounce = Math.max(s.touchDebounce, 700); }   // 系統的點一下很短，不能要求按住
   const sy = a.symbols || [];
   const pics = sy.includes('photo') || sy.includes('picture');
   s.showSymbol = pics || !sy.length; s.showLabel = true; s.showZhuyin = sy.includes('zhuyin');
@@ -1321,14 +1335,14 @@ function openSettings(tab) {
         '<div class="field"><span class="lab">大按鍵 <span class="ref">三-2(3) 會點頭搖頭</span></span>' + tog('yesNo', '旁邊固定放兩個大按鍵', s.yesNo) + seg('yesNoWords', [['要/不要', '要／不要'], ['是/不是', '是／不是'], ['對/不對', '對／不對']], s.yesNoWords) + '</div>' +
         '<div class="field"><span class="lab">分類 <span class="ref">三-2(1) 理解需要提示</span></span>' + tog('singlePage', '只用第一頁，不顯示分類', s.singlePage) + '</div>';
     } else if (cur === 'access') {
-      h = '<div class="field"><span class="lab">選取方式 <span class="ref">三-3(1) 最佳操作部位</span><span class="ref">三-3(5) 溝通技術</span></span>' + seg('access', [['touch', '觸控'], ['dwell', '停留選取（眼控、頭控）'], ['scan', '開關掃描']], s.access) + '</div>';
+      h = '<div class="field"><span class="lab">選取方式 <span class="ref">三-3(1) 最佳操作部位</span><span class="ref">三-3(5) 溝通技術</span></span>' + seg('access', [['touch', '觸控'], ['dwell', '停留選取（眼動儀、頭控滑鼠）'], ['scan', '開關掃描']], s.access) + '</div>' + EYE_TIP;
       if (s.access === 'touch') {
         h += '<div class="field"><span class="lab">按住多久才算</span>' + seg('touchHold', [[0, '一碰就算'], [300, '0.3 秒'], [600, '0.6 秒'], [1000, '1 秒']], s.touchHold, 'n') + '<p class="note">手會抖或容易誤碰的孩子，改成要按住一下才算。</p></div>' +
-          '<div class="field"><span class="lab">連按忽略</span>' + seg('touchDebounce', [[250, '0.25 秒'], [400, '0.4 秒'], [700, '0.7 秒'], [1000, '1 秒']], s.touchDebounce, 'n') + '<p class="note">選了一張之後，這段時間內再碰到都不算，避免重複。</p><p class="note">iPhone 12 以後的手機和新款 iPad（iOS／iPadOS 18 以上）內建「眼球追蹤」，用前鏡頭就能眼控：請用觸控模式，系統的停留會當成點一下。Android 可用「切換控制功能」裡的「相機外接切換裝置」，把向左看、向右看當成開關，溝通板維持觸控模式即可。</p></div>';
+          '<div class="field"><span class="lab">連按忽略</span>' + seg('touchDebounce', [[250, '0.25 秒'], [400, '0.4 秒'], [700, '0.7 秒'], [1000, '1 秒']], s.touchDebounce, 'n') + '<p class="note">選了一張之後，這段時間內再碰到都不算，避免重複。</p></div>';
       } else if (s.access === 'dwell') {
         h += '<div class="field"><span class="lab">停留幾秒算選取</span>' + range('dwellMs', 400, 3000, 100, s.dwellMs, 'sec') + '</div>' +
           '<div class="field"><span class="lab">選完先暫停</span>' + range('dwellCooldown', 300, 2500, 100, s.dwellCooldown, 'sec') + '</div>' +
-          '<div class="field"><span class="lab">確認方式</span>' + seg('dwellConfirm', [['dwell', '停留就選'], ['switch', '看著＋按開關確認']], s.dwellConfirm) + '<p class="note">眼動儀或頭控滑鼠會把視線變成游標；游標停在格子上，橘色進度填滿就選取。想減少誤選，可以改成「看著＋按開關確認」。</p></div>' +
+          '<div class="field"><span class="lab">確認方式</span>' + seg('dwellConfirm', [['dwell', '停留就選'], ['switch', '看著＋按開關確認']], s.dwellConfirm) + '<p class="note">眼動儀或頭控滑鼠會把視線變成游標；游標停在格子上，橘色進度填滿就選取。想減少誤選，可以改成「看著＋按開關確認」。</p>' + (IOS ? '<p class="note"><b>這台是 iPad／iPhone：用內建的眼球追蹤時請選「觸控」，不要選停留選取，不然會重複選。</b></p>' : '') + '</div>' +
           (s.dwellConfirm === 'switch' ? switchesHTML(s) : '');
       } else {
         h += '<div class="field"><span class="lab">開關數量 <span class="ref">五-2 特殊開關</span></span>' + seg('scanSwitches', [[1, '1 個：自動掃描，按一下選'], [2, '2 個：一個移動、一個選']], s.scanSwitches, 'n') + '</div>' +
@@ -1484,10 +1498,10 @@ function qHTML(q, a) {
 }
 function planHTML(a) {
   const b = buildBoard(a, board.settings), s = b.settings;
-  const acc = s.access === 'touch' ? '觸控' + (s.touchHold ? '（按住 ' + s.touchHold / 1000 + ' 秒才算）' : '') : s.access === 'dwell' ? '停留選取 ' + (s.dwellMs / 1000).toFixed(1) + ' 秒（眼控、頭控）' : '開關掃描：' + s.scanSwitches + ' 個開關、' + (s.scanPattern === 'rowcol' ? '先選排再選格' : '一格一格') + (s.cueBeep ? '、嗶聲' : '') + (s.cueVoice ? '、念出字' : '');
+  const acc = s.access === 'touch' ? '觸控' + (s.touchHold ? '（按住 ' + s.touchHold / 1000 + ' 秒才算）' : '') : s.access === 'dwell' ? '停留選取 ' + (s.dwellMs / 1000).toFixed(1) + ' 秒（眼動儀、頭控滑鼠）' : '開關掃描：' + s.scanSwitches + ' 個開關、' + (s.scanPattern === 'rowcol' ? '先選排再選格' : '一格一格') + (s.cueBeep ? '、嗶聲' : '') + (s.cueVoice ? '、念出字' : '');
   const disp = [s.showSymbol ? '圖片' : '', s.showLabel ? '文字' : '', s.showZhuyin ? '注音' : ''].filter(Boolean).join('＋');
   const need = Object.values(b.cards).filter(c => c.needPhoto).length;
-  return '<b>會產生這樣的版面</b><ul><li>每頁 ' + (s.rows * s.cols) + ' 格（' + s.rows + ' 排 × ' + s.cols + ' 格），間距' + ({s: '小', m: '中', l: '大'})[s.gap] + '</li><li>操作：' + acc + '</li><li>顯示：' + disp + '</li><li>句子列：' + (s.sentenceBar ? '開' : '關') + (s.yesNo ? '；要／不要大按鍵：開' : '') + '</li><li>頁面：' + b.pages.map(p => esc(p.name) + '（' + p.cards.length + '）').join('、') + '</li>' + (need ? '<li>' + need + ' 張標成「待拍照」，請家人換成真實照片</li>' : '') + '</ul>';
+  return '<b>會產生這樣的版面</b><ul><li>每頁 ' + (s.rows * s.cols) + ' 格（' + s.rows + ' 排 × ' + s.cols + ' 格），間距' + ({s: '小', m: '中', l: '大'})[s.gap] + '</li><li>操作：' + acc + '</li><li>顯示：' + disp + '</li><li>句子列：' + (s.sentenceBar ? '開' : '關') + (s.yesNo ? '；要／不要大按鍵：開' : '') + '</li><li>頁面：' + b.pages.map(p => esc(p.name) + '（' + p.cards.length + '）').join('、') + '</li>' + (need ? '<li>' + need + ' 張標成「待拍照」，請家人換成真實照片</li>' : '') + '</ul>' + (a.body === 'eye' && IOS ? '<p class="note"><b>iPad、iPhone 要先打開系統的眼球追蹤：「設定」→「輔助使用」→「眼球追蹤」（iPadOS／iOS 18 以上）。打開後眼睛停在圖卡上一下，就會幫你點。</b></p>' : '');
 }
 function openAssess() {
   const a = Object.assign(clone(DEFAULT_ANS), board.assessment ? clone(board.assessment) : {});
